@@ -1,0 +1,482 @@
+{
+  "version": "1.0.0",
+  "updatedAt": "2026-11-26T19:00:00-05:00",
+  "brand": {
+    "name": "MILROJAS DE LEYVA",
+    "subtitle": "Villa de Leyva · Tradición Artesanal",
+    "tagline": "Hojaldre artesanal horneado cada mañana en el corazón de Villa de Leyva.",
+    "footerNote": "Precios expresados en pesos colombianos (COP). La disponibilidad puede variar según sede y horario.",
+    "welcomeBadge": "Carta Digital por Sede",
+    "welcomeMessage": "Selecciona la sede que estás visitando. Cada espacio en Villa de Leyva ofrece una curaduría distinta de líneas de productos y preparaciones del día.",
+    "welcomeFooterNote": "¿Escaneas desde mesa? Cada sede cuenta con su propio código QR de acceso directo.",
+    "otherBranchesEyebrow": "",
+    "otherBranchesTitle": "¿Buscas una sede diferente?",
+    "otherBranchesSubtitle": "Cada sede tiene su propia personalidad y líneas habilitadas. Explora la carta de nuestros otros espacios:",
+    "heroChangeBranchLabel": "¿Estás en otra sede? Cambiar aquí",
+    "allMenuTabLabel": "Toda la carta",
+    "deliveryButtonLabel": "DOMICILIOS",
+    "deliveryModalTitle": "Domicilios",
+    "deliveryModalSubtitle": "Elige la plataforma disponible para hacer tu pedido en esta sede:",
+    "contactsButtonLabel": "CONTACTOS",
+    "contactsModalTitle": "Sedes y Contactos",
+    "contactsModalSubtitle": "Consulta direcciones, horarios, teléfonos y canales de atención de todas nuestras sedes.",
+    "menuButtonLabel": "Menú",
+    "showContactsInMenu": true,
+    "customMenuButtons": [],
+    "promoBanners": [],
+    "currency": "COP",
+    "locale": "es-CO",
+    "logoImage": "/images/logo-milrojas.png",
+    "heroImage": "/images/hero-villa.jpg",
+    "adminPin": "",
+    "instagram": "@milrojasvilladeleyva",
+    "cloudinary": {
+      "cloudName": "",
+      "uploadPreset": "",
+      "folder": "milrojas-menu"
+    }
+  },
+  "branches": [
+    {
+      "id": "sede-plaza-mayor",
+      "slug": "plaza-mayor",
+      "name": "Sede Plaza Mayor",
+      "shortName": "Plaza Mayor",
+      "concept": "Casa Matriz · Boutique de Milhojas & Café",
+      "description": "Nuestra casa colonial a pocos pasos de la Plaza Mayor. Especializada en milhojas recién armadas, repostería del día y café de origen.",
+      "address": "Calle 12 # 9-42, Centro Histórico, Villa de Leyva",
+      "neighborhood": "Centro Histórico",
+      "hours": "Lun a Dom · 8:30 a.m. – 8:00 p.m.",
+      "phone": "+57 310 555 0142",
+      "whatsapp": "573105550142",
+      "badge": "Sede Principal",
+      "active": true,
+      "enabledLineIds": [
+        "line-milhojas",
+        "line-reposteria",
+        "line-cafeteria",
+        "line-bebidas"
+      ]
+    },
+    {
+      "id": "sede-casa-campestre",
+      "slug": "casa-campestre",
+      "name": "Sede Casa Campestre",
+      "shortName": "Casa Campestre",
+      "concept": "Restaurante, Brunch & Repostería Completa",
+      "description": "Amplia casa quinta con jardines y terraza al aire libre. Disfruta nuestra carta completa incluyendo desayunos coloniales y cocina de leña.",
+      "address": "Km 2 Vía Santa Sofía · Sector Pozos Azules, Villa de Leyva",
+      "neighborhood": "Vía Santa Sofía",
+      "hours": "Mar a Dom · 8:00 a.m. – 9:00 p.m.",
+      "phone": "+57 312 555 0198",
+      "whatsapp": "573125550198",
+      "badge": "Carta Completa",
+      "active": true,
+      "enabledLineIds": [
+        "line-milhojas",
+        "line-desayunos",
+        "line-cocina",
+        "line-reposteria",
+        "line-cafeteria",
+        "line-bebidas"
+      ]
+    },
+    {
+      "id": "sede-mirador-express",
+      "slug": "mirador-express",
+      "name": "Sede Parador Mirador",
+      "shortName": "Parador Mirador",
+      "concept": "Punto Express · Milhojas & Bebidas al Paso",
+      "description": "Parada panorámica ideal para disfrutar nuestras milhojas insignias y café caliente con vista a las montañas de Villa de Leyva.",
+      "address": "Glorieta Entrada Principal · Mirador El Santo, Villa de Leyva",
+      "neighborhood": "Entrada Principal",
+      "hours": "Vie a Dom y Festivos · 9:00 a.m. – 6:30 p.m.",
+      "phone": "+57 315 555 0177",
+      "whatsapp": "57315550177",
+      "badge": "Punto Express",
+      "active": true,
+      "enabledLineIds": [
+        "line-milhojas",
+        "line-cafeteria",
+        "line-bebidas"
+      ]
+    }
+  ],
+  "productLines": [
+    {
+      "id": "line-milhojas",
+      "name": "Milhojas Artesanales",
+      "description": "Capas crujientes de hojaldre caramelizado armadas al momento con recetas de la casa.",
+      "icon": "layers",
+      "order": 1,
+      "accentNote": "Armadas al instante"
+    },
+    {
+      "id": "line-desayunos",
+      "name": "Desayunos & Brunch Colonial",
+      "description": "Sabores boyacenses, panadería de masa madre y platos cálidos para empezar la mañana sin afán.",
+      "icon": "sun",
+      "order": 2,
+      "accentNote": "Hasta las 12:30 p.m."
+    },
+    {
+      "id": "line-cocina",
+      "name": "Cocina Colonial & Mesa",
+      "description": "Platos fuertes inspirados en el altiplano con ingredientes frescos de fincas locales.",
+      "icon": "utensils",
+      "order": 3,
+      "accentNote": "Cocina de la casa"
+    },
+    {
+      "id": "line-reposteria",
+      "name": "Repostería & Horno",
+      "description": "Tortas, hojaldres y horneados frescos en pequeños lotes diarios.",
+      "icon": "croissant",
+      "order": 4,
+      "accentNote": "Horno diario"
+    },
+    {
+      "id": "line-cafeteria",
+      "name": "Cafetería de Origen",
+      "description": "Café de especialidad colombiano tostado medio, métodos filtrados y bebidas calientes tradicionales.",
+      "icon": "coffee",
+      "order": 5,
+      "accentNote": "Grano 100% colombiano"
+    },
+    {
+      "id": "line-bebidas",
+      "name": "Bebidas Frías & Botánicos",
+      "description": "Limonadas artesanales, sodas de frutas del altiplano e infusiones frías.",
+      "icon": "glass",
+      "order": 6,
+      "accentNote": "Fruta fresca"
+    }
+  ],
+  "products": [
+    {
+      "id": "prod-milhoja-clasica",
+      "lineId": "line-milhojas",
+      "name": "Milhoja Clásica Villa de Leyva",
+      "description": "Tres láminas de hojaldre dorado, crema pastelera de vainilla natural, arequipe artesanal de paila y velo de azúcar pulverizada.",
+      "basePrice": 16500,
+      "image": "/images/milhoja-clasica.jpg",
+      "tags": ["Insignia", "Artesanal"],
+      "allergens": ["Gluten", "Lácteos", "Huevo"],
+      "featured": true,
+      "active": true,
+      "branchOverrides": {
+        "sede-plaza-mayor": { "available": true },
+        "sede-casa-campestre": { "available": true },
+        "sede-mirador-express": { "available": true }
+      }
+    },
+    {
+      "id": "prod-milhoja-frutos-rojos",
+      "lineId": "line-milhojas",
+      "name": "Milhoja de Frutos Rojos del Altiplano",
+      "description": "Hojaldre caramelizado con crema chantilly de vainilla bourbon, fresas frescas, moras boyacenses y coulis ligero de agraz.",
+      "basePrice": 19500,
+      "image": "/images/milhoja-frutos.jpg",
+      "tags": ["Recomendado", "Artesanal"],
+      "allergens": ["Gluten", "Lácteos", "Huevo"],
+      "featured": true,
+      "active": true,
+      "branchOverrides": {
+        "sede-plaza-mayor": { "available": true },
+        "sede-casa-campestre": { "available": true },
+        "sede-mirador-express": { "available": true }
+      }
+    },
+    {
+      "id": "prod-milhoja-arequipe-maracuya",
+      "lineId": "line-milhojas",
+      "name": "Milhoja Arequipe & Maracuyá",
+      "description": "Contraste vibrante entre nuestra crema tibia de arequipe artesanal y cremoso ácido de maracuyá fresco sobre hojaldre crujiente.",
+      "basePrice": 18500,
+      "image": "/images/milhoja-clasica.jpg",
+      "tags": ["Nuevo"],
+      "allergens": ["Gluten", "Lácteos", "Huevo"],
+      "featured": false,
+      "active": true,
+      "branchOverrides": {
+        "sede-plaza-mayor": { "available": true },
+        "sede-casa-campestre": { "available": true },
+        "sede-mirador-express": { "available": true }
+      }
+    },
+    {
+      "id": "prod-milhoja-higos-queso",
+      "lineId": "line-milhojas",
+      "name": "Milhoja de Brevas, Arequipe & Queso Paipa",
+      "description": "Homenaje a Boyacá: láminas doradas con crema suave de queso campesino, brevas en almíbar de panela y escamas de queso Paipa.",
+      "basePrice": 21000,
+      "image": "/images/milhoja-clasica.jpg",
+      "tags": ["Insignia", "Recomendado"],
+      "allergens": ["Gluten", "Lácteos", "Huevo"],
+      "featured": true,
+      "active": true,
+      "branchOverrides": {
+        "sede-plaza-mayor": { "available": true },
+        "sede-casa-campestre": { "available": true, "statusLabel": "Receta de la casa" },
+        "sede-mirador-express": { "available": false }
+      }
+    },
+    {
+      "id": "prod-milhoja-caja-compartir",
+      "lineId": "line-milhojas",
+      "name": "Caja Colonial de 4 Milhojas",
+      "description": "Selección de cuatro milhojas clásicas o surtidas empacadas en caja rígida de regalo, perfecta para llevar a casa.",
+      "basePrice": 62000,
+      "image": "/images/milhoja-frutos.jpg",
+      "tags": ["Para compartir", "Artesanal"],
+      "allergens": ["Gluten", "Lácteos", "Huevo"],
+      "featured": false,
+      "active": true,
+      "branchOverrides": {
+        "sede-plaza-mayor": { "available": true },
+        "sede-casa-campestre": { "available": true },
+        "sede-mirador-express": { "available": true, "priceOverride": 60000, "statusLabel": "Precio especial llevar" }
+      }
+    },
+    {
+      "id": "prod-brunch-villaleyvano",
+      "lineId": "line-desayunos",
+      "name": "Brunch Colonial Milrojas",
+      "description": "Pan campesino de masa madre con aguacate hass y huevos pochados, almojábana recién horneada, fruta de estación y café americano o aromática.",
+      "basePrice": 36000,
+      "image": "/images/brunch-colonial.jpg",
+      "tags": ["Insignia", "Vegetariano"],
+      "allergens": ["Gluten", "Lácteos", "Huevo"],
+      "featured": true,
+      "active": true,
+      "branchOverrides": {
+        "sede-casa-campestre": { "available": true }
+      }
+    },
+    {
+      "id": "prod-huevos-cacerola",
+      "lineId": "line-desayunos",
+      "name": "Huevos en Cacerola de Barro",
+      "description": "Huevos orgánicos horneados en salsa rústica de tomate asado, hogao suave, queso Paipa gratinado y tostadas de masa madre.",
+      "basePrice": 28500,
+      "image": "/images/brunch-colonial.jpg",
+      "tags": ["Recomendado", "Vegetariano"],
+      "allergens": ["Gluten", "Lácteos", "Huevo"],
+      "featured": false,
+      "active": true,
+      "branchOverrides": {
+        "sede-casa-campestre": { "available": true }
+      }
+    },
+    {
+      "id": "prod-calentado-altiplano",
+      "lineId": "line-desayunos",
+      "name": "Calentado del Altiplano con Arepa Boyacense",
+      "description": "Arroz y fríjol cargamanto salteados con hogao de la casa, chicharrón crocante o chorizo artesanal, huevo frito y arepa tibia de maíz.",
+      "basePrice": 32000,
+      "image": "/images/brunch-colonial.jpg",
+      "tags": ["Artesanal"],
+      "allergens": ["Lácteos", "Huevo"],
+      "featured": false,
+      "active": true,
+      "branchOverrides": {
+        "sede-casa-campestre": { "available": true }
+      }
+    },
+    {
+      "id": "prod-trucha-hierbas",
+      "lineId": "line-cocina",
+      "name": "Trucha Arcoíris a la Mantequilla de Hierbas",
+      "description": "Trucha fresca de Boyacá a la plancha con mantequilla avellanada de tomillo y limón, papas criollas rostizadas y vegetales al carbón.",
+      "basePrice": 48000,
+      "image": "/images/plato-fuerte.jpg",
+      "tags": ["Insignia", "Recomendado"],
+      "allergens": ["Pescado", "Lácteos"],
+      "featured": true,
+      "active": true,
+      "branchOverrides": {
+        "sede-casa-campestre": { "available": true }
+      }
+    },
+    {
+      "id": "prod-lomo-panela",
+      "lineId": "line-cocina",
+      "name": "Lomo de Cerdo Glaseado en Panela & Café",
+      "description": "Cocción lenta por 6 horas con reducción de café boyacense y panela orgánica, puré rústico de papa pastusa y ensalada tibia.",
+      "basePrice": 46000,
+      "image": "/images/plato-fuerte.jpg",
+      "tags": ["Artesanal"],
+      "allergens": ["Lácteos"],
+      "featured": false,
+      "active": true,
+      "branchOverrides": {
+        "sede-casa-campestre": { "available": true }
+      }
+    },
+    {
+      "id": "prod-risotto-paipa",
+      "lineId": "line-cocina",
+      "name": "Risotto de Hongos Silvestres & Queso Paipa",
+      "description": "Arroz arborio cremoso con champiñones portobello salteados, aceite de trufa sutil y lascas de queso Paipa madurado.",
+      "basePrice": 42000,
+      "image": "/images/plato-fuerte.jpg",
+      "tags": ["Vegetariano", "Nuevo"],
+      "allergens": ["Lácteos"],
+      "featured": false,
+      "active": true,
+      "branchOverrides": {
+        "sede-casa-campestre": { "available": true }
+      }
+    },
+    {
+      "id": "prod-croissant-almendras",
+      "lineId": "line-reposteria",
+      "name": "Croissant de Mantequilla & Almendras",
+      "description": "Laminado artesanal de 48 horas relleno con frangipane de almendra tostada y láminas crocantes.",
+      "basePrice": 13500,
+      "image": "/images/reposteria-artesanal.jpg",
+      "tags": ["Recomendado", "Artesanal"],
+      "allergens": ["Gluten", "Lácteos", "Frutos secos", "Huevo"],
+      "featured": false,
+      "active": true,
+      "branchOverrides": {
+        "sede-plaza-mayor": { "available": true },
+        "sede-casa-campestre": { "available": true }
+      }
+    },
+    {
+      "id": "prod-torta-zanahoria",
+      "lineId": "line-reposteria",
+      "name": "Torta Especiada de Zanahoria & Nuez",
+      "description": "Bizcocho húmedo con canela, cardamomo y nueces pecanas, cubierto con frosting suave de queso crema.",
+      "basePrice": 15500,
+      "image": "/images/reposteria-artesanal.jpg",
+      "tags": ["Artesanal"],
+      "allergens": ["Gluten", "Lácteos", "Frutos secos", "Huevo"],
+      "featured": false,
+      "active": true,
+      "branchOverrides": {
+        "sede-plaza-mayor": { "available": true },
+        "sede-casa-campestre": { "available": true }
+      }
+    },
+    {
+      "id": "prod-tarta-vasca",
+      "lineId": "line-reposteria",
+      "name": "Tarta de Queso Horneada al Estilo Colonial",
+      "description": "Centro cremoso y superficie caramelizada, acompañada de mermelada casera de uchuva.",
+      "basePrice": 17500,
+      "image": "/images/reposteria-artesanal.jpg",
+      "tags": ["Nuevo", "Recomendado"],
+      "allergens": ["Lácteos", "Huevo"],
+      "featured": false,
+      "active": true,
+      "branchOverrides": {
+        "sede-plaza-mayor": { "available": true, "statusLabel": "Exclusivo Plaza Mayor" },
+        "sede-casa-campestre": { "available": false }
+      }
+    },
+    {
+      "id": "prod-latte-origen",
+      "lineId": "line-cafeteria",
+      "name": "Latte de Origen Villa de Leyva",
+      "description": "Doble espresso de café de altura con notas a panela y cacao, texturizado con leche entera o bebida de almendras.",
+      "basePrice": 10500,
+      "image": "/images/cafe-origen.jpg",
+      "tags": ["Insignia", "Artesanal"],
+      "allergens": ["Lácteos"],
+      "featured": true,
+      "active": true,
+      "branchOverrides": {
+        "sede-plaza-mayor": { "available": true },
+        "sede-casa-campestre": { "available": true },
+        "sede-mirador-express": { "available": true }
+      }
+    },
+    {
+      "id": "prod-chocolate-santarrosano",
+      "lineId": "line-cafeteria",
+      "name": "Chocolate Santafereño en Molenillo",
+      "description": "Cacao 100% artesanal batido al momento, servido bien caliente con porción de queso campesino fresco y almojábana.",
+      "basePrice": 16000,
+      "image": "/images/cafe-origen.jpg",
+      "tags": ["Recomendado", "Artesanal"],
+      "allergens": ["Lácteos", "Gluten"],
+      "featured": false,
+      "active": true,
+      "branchOverrides": {
+        "sede-plaza-mayor": { "available": true },
+        "sede-casa-campestre": { "available": true },
+        "sede-mirador-express": { "available": true, "priceOverride": 15000 }
+      }
+    },
+    {
+      "id": "prod-filtrado-v60",
+      "lineId": "line-cafeteria",
+      "name": "Café Filtrado de Lote Especial (V60 / Chemex)",
+      "description": "Extracción manual en mesa con granos de micro-lote de Santander y Boyacá, notas florales y cítricas limpias.",
+      "basePrice": 13000,
+      "image": "/images/cafe-origen.jpg",
+      "tags": ["Sin azúcar añadida", "Artesanal"],
+      "allergens": [],
+      "featured": false,
+      "active": true,
+      "branchOverrides": {
+        "sede-plaza-mayor": { "available": true },
+        "sede-casa-campestre": { "available": true },
+        "sede-mirador-express": { "available": false }
+      }
+    },
+    {
+      "id": "prod-soda-agraz",
+      "lineId": "line-bebidas",
+      "name": "Soda Artesanal de Agraz & Romero",
+      "description": "Reducción natural de agraz silvestre, agua con gas fría, ramita de romero fresco y toque de limón mandarino.",
+      "basePrice": 12500,
+      "image": "/images/milhoja-frutos.jpg",
+      "tags": ["Recomendado", "Nuevo"],
+      "allergens": [],
+      "featured": false,
+      "active": true,
+      "branchOverrides": {
+        "sede-plaza-mayor": { "available": true },
+        "sede-casa-campestre": { "available": true },
+        "sede-mirador-express": { "available": true }
+      }
+    },
+    {
+      "id": "prod-limonada-hierbabuena",
+      "lineId": "line-bebidas",
+      "name": "Limonada de Hierbabuena & Panela Fría",
+      "description": "Limón tahití recién exprimido, hojas frescas de hierbabuena de huerta y endulzado suave con panela pulverizada.",
+      "basePrice": 10000,
+      "image": "/images/cafe-origen.jpg",
+      "tags": ["Vegetariano"],
+      "allergens": [],
+      "featured": false,
+      "active": true,
+      "branchOverrides": {
+        "sede-plaza-mayor": { "available": true },
+        "sede-casa-campestre": { "available": true },
+        "sede-mirador-express": { "available": true }
+      }
+    },
+    {
+      "id": "prod-infusion-frutal-fria",
+      "lineId": "line-bebidas",
+      "name": "Infusión Fría de Flor de Jamaica & Uchuva",
+      "description": "Infusión botánica sin azúcar añadida con flor de jamaica, uchuvas frescas maceradas y hielo cristalino.",
+      "basePrice": 11500,
+      "image": "/images/milhoja-frutos.jpg",
+      "tags": ["Sin azúcar añadida", "Vegetariano"],
+      "allergens": [],
+      "featured": false,
+      "active": true,
+      "branchOverrides": {
+        "sede-plaza-mayor": { "available": true },
+        "sede-casa-campestre": { "available": true },
+        "sede-mirador-express": { "available": false }
+      }
+    }
+  ]
+}

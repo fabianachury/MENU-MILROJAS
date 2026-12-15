@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, Cambria, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Milrojas de Leyva palette derived from brand emblem */
+  --color-cream-50: #FDFBF7;
+  --color-cream-100: #FAF6F0;
+  --color-cream-200: #F2EAE0;
+  --color-cream-300: #E5D8C8;
+  --color-espresso-950: #1D100C;
+  --color-espresso-900: #2F1912;
+  --color-espresso-700: #59392E;
+  --color-espresso-500: #7E5F53;
+  --color-crimson-700: #A11612;
+  --color-crimson-600: #C81E1A;
+  --color-crimson-100: #FCE9E7;
+  --color-amber-600: #C95B10;
+  --color-amber-500: #E46F18;
+  --color-amber-100: #FEF1E4;
+  --color-olive-600: #4C6447;
+  --color-olive-100: #E7EFE4;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: var(--color-cream-100);
+    color: var(--color-espresso-900);
+  }
+}
+
+.colonial-pattern {
+  background-image: radial-gradient(rgba(200, 30, 26, 0.06) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* "Sol de Villa de Leyva" animated logo emblem */
+@keyframes logo-sun-breathe {
+  0%,
+  100% {
+    opacity: 0.48;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.14);
+  }
+}
+
+@keyframes logo-sun-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+@keyframes logo-sun-glint {
+  0%,
+  72% {
+    transform: translateX(-140%) skewX(-24deg);
+    opacity: 0;
+  }
+  78% {
+    opacity: 0.85;
+  }
+  94% {
+    transform: translateX(160%) skewX(-24deg);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateX(180%) skewX(-24deg);
+    opacity: 0;
+  }
+}
+
+.logo-sun-halo {
+  background: radial-gradient(
+    circle,
+    rgba(245, 178, 102, 0.55) 0%,
+    rgba(228, 111, 24, 0.22) 48%,
+    transparent 74%
+  );
+  animation: logo-sun-breathe 4.6s ease-in-out infinite;
+}
+
+.logo-sun-float {
+  animation: logo-sun-float 5.2s ease-in-out infinite;
+}
+
+.logo-sun-glint {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 248, 232, 0.72) 50%,
+    transparent 100%
+  );
+  animation: logo-sun-glint 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-sun-halo,
+  .logo-sun-float,
+  .logo-sun-glint {
+    animation: none;
+  }
+}

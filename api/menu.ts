@@ -1,4 +1,4 @@
-import { list, put } from '@vercel/blob';
+import { get, put } from '@vercel/blob';
 import defaultCatalog from '../src/data/menuData.json' with { type: 'json' };
 import type { MenuCatalog } from '../src/types/menu.js';
 import { isRequestAuthenticated, jsonResponse } from './_auth.js';
@@ -29,14 +29,18 @@ function isValidCatalog(data: unknown): data is MenuCatalog {
 
 async function readStoredCatalog(): Promise<MenuCatalog | null> {
   if (!process.env.BLOB_READ_WRITE_TOKEN) return null;
-  const { blobs } = await list({ prefix: BLOB_PATH, limit: 1 });
-  const target = blobs.find((b) => b.pathname === BLOB_PATH) ?? blobs[0];
-  if (!target) return null;
 
-  const res = await fetch(`${target.url}?t=${Date.now()}`, { cache: 'no-store' });
-  if (!res.ok) return null;
-  const parsed = (await res.json()) as unknown;
-  return isValidCatalog(parsed) ? parsed : null;
+  for (const access of ['private', 'public'] as const) {
+    try {
+      const result = await get(BLOB_PATH, { access, useCache: false });
+      if (!result || result.statusCode !== 200 || !result.stream) continue;
+      const parsed = (await new Response(result.stream).json()) as unknown;
+      if (isValidCatalog(parsed)) return parsed;
+    } catch {
+      // Try next access mode (supports both Private and Public Vercel Blob stores)
+    }
+  }
+  return null;
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -101,13 +105,25 @@ export async function PUT(request: Request): Promise<Response> {
     updatedAt: new Date().toISOString(),
   };
 
-  await put(BLOB_PATH, JSON.stringify(updated), {
-    access: 'public',
-    addRandomSuffix: false,
-    allowOverwrite: true,
-    contentType: 'application/json; charset=utf-8',
-    cacheControlMaxAge: 0,
-  });
+  const serialized = JSON.stringify(updated);
+  let lastError: unknown = null;
 
-  return jsonResponse({ ok: true, updatedAt: updated.updatedAt });
+  for (const access of ['private', 'public'] as const) {
+    try {
+      await put(BLOB_PATH, serialized, {
+        access,
+        addRandomSuffix: false,
+        allowOverwrite: true,
+        contentType: 'application/json; charset=utf-8',
+        cacheControlMaxAge: 0,
+      });
+      return jsonResponse({ ok: true, updatedAt: updated.updatedAt });
+    } catch (err) {
+      lastError = err;
+    }
+  }
+
+  const message =
+    lastError instanceof Error ? lastError.message : 'Error al escribir en Vercel Blob.';
+  return jsonResponse({ error: `No se pudo guardar en la nube: ${message}` }, 500);
 }

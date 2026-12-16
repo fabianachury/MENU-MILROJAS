@@ -27,8 +27,12 @@ function isValidCatalog(data: unknown): data is MenuCatalog {
   );
 }
 
+function hasBlobStorageConfigured(): boolean {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
+}
+
 async function readStoredCatalog(): Promise<MenuCatalog | null> {
-  if (!process.env.BLOB_READ_WRITE_TOKEN) return null;
+  if (!hasBlobStorageConfigured()) return null;
 
   for (const access of ['private', 'public'] as const) {
     try {
@@ -67,7 +71,7 @@ export async function PUT(request: Request): Promise<Response> {
     return jsonResponse({ error: 'No autorizado. Inicia sesión como administrador.' }, 401);
   }
 
-  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+  if (!hasBlobStorageConfigured()) {
     return jsonResponse(
       {
         error:

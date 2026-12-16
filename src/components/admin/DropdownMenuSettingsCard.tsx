@@ -34,7 +34,7 @@ const ICON_OPTIONS: { value: CustomMenuIconKey; label: string }[] = [
   { value: 'calendar', label: 'Calendario / Reservas' },
   { value: 'bag', label: 'Bolsa / Tienda / Pickup' },
   { value: 'message', label: 'WhatsApp / Mensaje' },
-  { value: 'instagram', label: 'Instagram' },
+  { value: 'instagram', label: 'TikTok' },
   { value: 'gift', label: 'Regalo / Eventos' },
   { value: 'map', label: 'Ubicación' },
   { value: 'star', label: 'Destacado / Reseñas' },
@@ -64,8 +64,8 @@ const QUICK_BUTTON_PRESETS: {
     whatsappMessage: '¡Hola! Quiero hacer una reserva de mesa.',
   },
   {
-    label: 'Instagram',
-    subtitle: 'Síguenos en redes',
+    label: 'TikTok',
+    subtitle: 'Síguenos en TikTok',
     icon: 'instagram',
     actionType: 'url',
   },
@@ -325,7 +325,7 @@ export function DropdownMenuSettingsCard({
             </p>
             <p className="text-[11px] text-[#7E5F53]">
               Agrega <strong>Bonos</strong>, <strong>Reservas</strong>, <strong>Eventos</strong>,{' '}
-              <strong>Instagram</strong> o cualquier enlace / chat WhatsApp / ventana informativa.
+              <strong>TikTok</strong> o cualquier enlace / chat WhatsApp / ventana informativa.
             </p>
           </div>
 

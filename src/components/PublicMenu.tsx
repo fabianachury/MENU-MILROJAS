@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { Branch, CustomMenuButton, MenuCatalog, ResolvedProduct } from '../types/menu';
 import {
+  buildTikTokHref,
   DEFAULT_BRAND_TEXTS,
   formatPrice,
   getActiveBannersForBranch,
@@ -25,6 +26,7 @@ import { HeaderDropdownMenu } from './HeaderDropdownMenu';
 import { LineIcon } from './LineIcon';
 import { ProductDetailModal } from './ProductDetailModal';
 import { PromoBannerModal } from './PromoBannerModal';
+import { TikTokIcon } from './TikTokIcon';
 import {
   BranchesPageView,
   ContactsPageView,
@@ -541,131 +543,129 @@ export function PublicMenu({
       ) : (
         /* VISUAL SECTIONS HUB (Takami-style large photo cards directly under header) */
         <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-9 space-y-10">
-            <section className="space-y-5">
-              <div>
-                <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#2F1912] leading-tight">
-                  Explora nuestra carta
-                </h2>
-                <p className="text-xs sm:text-sm text-[#7E5F53] mt-1">
-                  Toca cualquier sección para ver sus productos y precios en{' '}
-                  <strong className="text-[#2F1912]">{branch.shortName}</strong>.
+          <section className="space-y-5">
+            <div>
+              <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#2F1912] leading-tight">
+                Explora nuestra carta
+              </h2>
+              <p className="text-xs sm:text-sm text-[#7E5F53] mt-1">
+                Toca cualquier sección para ver sus productos y precios en{' '}
+                <strong className="text-[#2F1912]">{branch.shortName}</strong>.
+              </p>
+            </div>
+
+            {allSections.length === 0 ? (
+              <div className="text-center py-14 bg-white rounded-3xl border border-[#E5D8C8] px-6">
+                <p className="font-serif text-2xl text-[#2F1912]">
+                  Aún no hay secciones con productos activos en esta sede
                 </p>
               </div>
+            ) : (
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5">
+                {allSections.map(({ line, coverImage }) => (
+                  <button
+                    key={line.id}
+                    type="button"
+                    onClick={() => navigateTo({ type: 'section', lineId: line.id })}
+                    className="group relative aspect-[3/4] sm:aspect-[4/5] rounded-2xl overflow-hidden bg-[#2F1912] text-left shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#C81E1A]"
+                  >
+                    <img
+                      src={coverImage}
+                      alt={line.name}
+                      loading="lazy"
+                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
 
-              {allSections.length === 0 ? (
-                <div className="text-center py-14 bg-white rounded-3xl border border-[#E5D8C8] px-6">
-                  <p className="font-serif text-2xl text-[#2F1912]">
-                    Aún no hay secciones con productos activos en esta sede
-                  </p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5">
-                  {allSections.map(({ line, coverImage }) => (
-                    <button
-                      key={line.id}
-                      type="button"
-                      onClick={() => navigateTo({ type: 'section', lineId: line.id })}
-                      className="group relative aspect-[3/4] sm:aspect-[4/5] rounded-2xl overflow-hidden bg-[#2F1912] text-left shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#C81E1A]"
-                    >
-                      <img
-                        src={coverImage}
-                        alt={line.name}
-                        loading="lazy"
-                        className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
+                    <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-black/75 via-black/30 to-transparent pointer-events-none" />
 
-                      <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-black/75 via-black/30 to-transparent pointer-events-none" />
-
-                      <div className="relative z-10 p-3.5 sm:p-5 h-full flex flex-col justify-start">
-                        <div>
-                          <h3 className="font-serif text-2xl sm:text-3xl font-bold text-white leading-[1.06] drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)]">
-                            {line.name}
-                          </h3>
-                          {line.accentNote && (
-                            <p className="mt-1.5 text-[11px] sm:text-xs font-medium text-[#F5C59B] drop-shadow-xs line-clamp-1">
-                              {line.accentNote}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </section>
-
-            {otherBranches.length > 0 && (
-              <section className="pt-2">
-                <div className="bg-[#FDFBF7] rounded-3xl border border-[#E5D8C8] p-6 sm:p-8 colonial-pattern">
-                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
-                    <div>
-                      {otherBranchesEyebrow && (
-                        <p className="text-xs uppercase tracking-[0.2em] font-semibold text-[#C81E1A]">
-                          {otherBranchesEyebrow}
-                        </p>
-                      )}
-                      {otherBranchesTitle && (
-                        <h3 className="font-serif text-2xl sm:text-3xl font-semibold text-[#2F1912] mt-1">
-                          {otherBranchesTitle}
+                    <div className="relative z-10 p-3.5 sm:p-5 h-full flex flex-col justify-start">
+                      <div>
+                        <h3 className="font-serif text-2xl sm:text-3xl font-bold text-white leading-[1.06] drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)]">
+                          {line.name}
                         </h3>
-                      )}
-                      {otherBranchesSubtitle && (
-                        <p className="text-sm text-[#59392E] mt-1">{otherBranchesSubtitle}</p>
-                      )}
+                        {line.accentNote && (
+                          <p className="mt-1.5 text-[11px] sm:text-xs font-medium text-[#F5C59B] drop-shadow-xs line-clamp-1">
+                            {line.accentNote}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
 
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5">
-                    {otherBranches.map((other) => {
-                      const coverImage = getBranchCoverImage(catalog, other);
-                      const isGeneric = isGenericBranchCover(coverImage);
-                      return (
-                        <button
-                          key={other.id}
-                          type="button"
-                          onClick={() => handleSelectBranchInline(other)}
-                          className="group relative aspect-[3/4] sm:aspect-[4/5] rounded-2xl overflow-hidden bg-[#24130D] text-left shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#C81E1A]"
-                        >
-                          <img
-                            src={coverImage}
-                            alt={other.name}
-                            loading="lazy"
-                            className={`absolute inset-0 w-full h-full object-cover transition-all duration-500 ${
-                              isGeneric
-                                ? 'grayscale brightness-105 contrast-95 blur-[1.5px] scale-105 opacity-80 group-hover:opacity-90 group-hover:scale-110'
-                                : 'group-hover:scale-105'
-                            }`}
-                          />
-                          <div
-                            className={`absolute inset-0 pointer-events-none ${
-                              isGeneric
-                                ? 'bg-gradient-to-b from-black/55 via-black/15 to-black/60'
-                                : 'bg-gradient-to-b from-black/60 via-black/20 to-black/70'
-                            }`}
-                          />
-
-                          <div className="relative z-10 p-4 sm:p-5 h-full flex flex-col justify-between">
-                            <h4 className="font-serif text-2xl sm:text-3xl font-bold text-[#FDFBF7] leading-[1.08] drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)]">
-                              {other.name}
-                            </h4>
-
-                            <div className="flex items-center justify-between gap-2 pt-3 border-t border-white/15">
-                              <span className="text-xs sm:text-sm font-semibold text-[#F5C59B] group-hover:text-white transition-colors">
-                                Ir al menú
-                              </span>
-
-                              <span className="w-7 h-7 rounded-full bg-white/15 group-hover:bg-[#C81E1A] backdrop-blur-xs border border-white/25 text-white flex items-center justify-center shrink-0 transition-all duration-200 group-hover:translate-x-0.5">
-                                <ArrowRight className="w-3.5 h-3.5" />
-                              </span>
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })}
+          {otherBranches.length > 0 && (
+            <section className="pt-2">
+              <div className="bg-[#FDFBF7] rounded-3xl border border-[#E5D8C8] p-6 sm:p-8 colonial-pattern">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+                  <div>
+                    {otherBranchesEyebrow && (
+                      <p className="text-xs uppercase tracking-[0.2em] font-semibold text-[#C81E1A]">
+                        {otherBranchesEyebrow}
+                      </p>
+                    )}
+                    {otherBranchesTitle && (
+                      <h3 className="font-serif text-2xl sm:text-3xl font-semibold text-[#2F1912] mt-1">
+                        {otherBranchesTitle}
+                      </h3>
+                    )}
+                    {otherBranchesSubtitle && (
+                      <p className="text-sm text-[#59392E] mt-1">{otherBranchesSubtitle}</p>
+                    )}
                   </div>
                 </div>
-              </section>
-            )}
+
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5">
+                  {otherBranches.map((other) => {
+                    const coverImage = getBranchCoverImage(catalog, other);
+                    const isGeneric = isGenericBranchCover(coverImage);
+                    return (
+                      <button
+                        key={other.id}
+                        type="button"
+                        onClick={() => handleSelectBranchInline(other)}
+                        className="group relative aspect-[3/4] sm:aspect-[4/5] rounded-2xl overflow-hidden bg-[#24130D] text-left shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#C81E1A]"
+                      >
+                        <img
+                          src={coverImage}
+                          alt={other.name}
+                          loading="lazy"
+                          className={`absolute inset-0 w-full h-full object-cover transition-all duration-500 ${isGeneric
+                              ? 'grayscale brightness-105 contrast-95 blur-[1.5px] scale-105 opacity-80 group-hover:opacity-90 group-hover:scale-110'
+                              : 'group-hover:scale-105'
+                            }`}
+                        />
+                        <div
+                          className={`absolute inset-0 pointer-events-none ${isGeneric
+                              ? 'bg-gradient-to-b from-black/55 via-black/15 to-black/60'
+                              : 'bg-gradient-to-b from-black/60 via-black/20 to-black/70'
+                            }`}
+                        />
+
+                        <div className="relative z-10 p-4 sm:p-5 h-full flex flex-col justify-between">
+                          <h4 className="font-serif text-2xl sm:text-3xl font-bold text-[#FDFBF7] leading-[1.08] drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)]">
+                            {other.name}
+                          </h4>
+
+                          <div className="flex items-center justify-between gap-2 pt-3 border-t border-white/15">
+                            <span className="text-xs sm:text-sm font-semibold text-[#F5C59B] group-hover:text-white transition-colors">
+                              Ir al menú
+                            </span>
+
+                            <span className="w-7 h-7 rounded-full bg-white/15 group-hover:bg-[#C81E1A] backdrop-blur-xs border border-white/25 text-white flex items-center justify-center shrink-0 transition-all duration-200 group-hover:translate-x-0.5">
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </span>
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+          )}
         </main>
       )}
 
@@ -705,7 +705,15 @@ export function PublicMenu({
             <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#E5D8C8]/70">
               {footerNote ? <p>{footerNote}</p> : <span />}
               {catalog.brand.instagram && (
-                <p className="text-[#F59A4E] font-medium">{catalog.brand.instagram}</p>
+                <a
+                  href={buildTikTokHref(catalog.brand.instagram)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-[#F59A4E] hover:text-white font-medium transition"
+                >
+                  <TikTokIcon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{catalog.brand.instagram}</span>
+                </a>
               )}
             </div>
           )}

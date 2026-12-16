@@ -751,13 +751,13 @@ export function BranchesTab({ catalog, onUpdateCatalog }: BranchesTabProps) {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#2C1E18] mb-1">
-                    Instagram de esta sede (opcional)
+                    TikTok de esta sede (opcional)
                   </label>
                   <input
                     type="text"
                     value={editing.instagram ?? ''}
                     onChange={(e) => setEditing({ ...editing, instagram: e.target.value })}
-                    placeholder="@milrojasplazamayor"
+                    placeholder="@milhojas.villa.de"
                     className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#E6D8C8] text-sm"
                   />
                 </div>

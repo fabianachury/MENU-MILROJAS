@@ -365,13 +365,13 @@ export function SettingsTab({ catalog, onUpdateCatalog, onNotify }: SettingsTabP
 
             <div>
               <label className="block text-xs font-semibold text-[#2F1912] mb-1">
-                Instagram / Red social (opcional)
+                TikTok (opcional)
               </label>
               <input
                 type="text"
                 value={instagram}
                 onChange={(e) => setInstagram(e.target.value)}
-                placeholder="@milrojasvilladeleyva"
+                placeholder="@milhojas.villa.de"
                 className="w-full px-3 py-2 rounded-xl bg-white border border-[#E5D8C8] text-sm"
               />
             </div>

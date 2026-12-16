@@ -7,7 +7,6 @@ import {
   ExternalLink,
   Gift,
   Info,
-  Instagram,
   Link2,
   MapPin,
   Menu,
@@ -19,6 +18,7 @@ import {
 } from 'lucide-react';
 import type { Branch, CustomMenuButton, CustomMenuIconKey } from '../types/menu';
 import { normalizeExternalUrl, normalizeWhatsappNumber } from '../utils/menuHelpers';
+import { TikTokIcon } from './TikTokIcon';
 
 interface HeaderDropdownMenuProps {
   branch: Branch;
@@ -45,7 +45,7 @@ export function CustomMenuIcon({
     case 'credit-card':
       return <CreditCard className={className} />;
     case 'instagram':
-      return <Instagram className={className} />;
+      return <TikTokIcon className={className} />;
     case 'calendar':
       return <Calendar className={className} />;
     case 'bag':

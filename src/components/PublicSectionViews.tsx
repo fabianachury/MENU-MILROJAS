@@ -5,7 +5,6 @@ import {
   Clock,
   ExternalLink,
   Info,
-  Instagram,
   Mail,
   MapPin,
   Navigation,
@@ -14,12 +13,14 @@ import {
 } from 'lucide-react';
 import type { Branch, CustomMenuButton, DeliveryPlatform, MenuCatalog } from '../types/menu';
 import {
+  buildTikTokHref,
   getBranchCoverImage,
   isGenericBranchCover,
   normalizeExternalUrl,
   normalizeWhatsappNumber,
 } from '../utils/menuHelpers';
 import { CustomMenuIcon } from './HeaderDropdownMenu';
+import { TikTokIcon } from './TikTokIcon';
 
 function buildPhoneHref(phone: string): string | undefined {
   const cleaned = phone.replace(/[^\d+]/g, '');
@@ -29,14 +30,6 @@ function buildPhoneHref(phone: string): string | undefined {
 function buildWhatsappHref(whatsapp: string): string | undefined {
   const digits = normalizeWhatsappNumber(whatsapp);
   return digits ? `https://wa.me/${digits}` : undefined;
-}
-
-function buildInstagramHref(handle: string): string | undefined {
-  const trimmed = handle.trim();
-  if (!trimmed) return undefined;
-  if (/^https?:\/\//i.test(trimmed)) return normalizeExternalUrl(trimmed);
-  const username = trimmed.replace(/^@+/, '').replace(/\/+$/, '');
-  return username ? `https://www.instagram.com/${username}/` : undefined;
 }
 
 function getPlatformVisuals(name: string): {
@@ -258,8 +251,8 @@ export function ContactsPageView({
     return 0;
   });
 
-  const brandInstagram = catalog.brand.instagram?.trim();
-  const brandInstagramHref = brandInstagram ? buildInstagramHref(brandInstagram) : undefined;
+  const brandTikTok = catalog.brand.instagram?.trim();
+  const brandTikTokHref = brandTikTok ? buildTikTokHref(brandTikTok) : undefined;
 
   return (
     <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-7 sm:py-10 space-y-6">
@@ -295,8 +288,8 @@ export function ContactsPageView({
           const phoneHref = buildPhoneHref(b.phone);
           const waHref = buildWhatsappHref(b.whatsapp);
           const mapsHref = normalizeExternalUrl(b.mapsUrl);
-          const branchIg = b.instagram?.trim();
-          const branchIgHref = branchIg ? buildInstagramHref(branchIg) : undefined;
+          const branchTikTok = b.instagram?.trim();
+          const branchTikTokHref = branchTikTok ? buildTikTokHref(branchTikTok) : undefined;
 
           return (
             <div
@@ -381,16 +374,16 @@ export function ContactsPageView({
                     </div>
                   )}
 
-                  {branchIg && branchIgHref && (
+                  {branchTikTok && branchTikTokHref && (
                     <div className="flex items-start gap-2">
-                      <Instagram className="w-4 h-4 text-[#C81E1A] shrink-0 mt-0.5" />
+                      <TikTokIcon className="w-4 h-4 text-[#2F1912] shrink-0 mt-0.5" />
                       <a
-                        href={branchIgHref}
+                        href={branchTikTokHref}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="hover:text-[#C81E1A] font-medium underline underline-offset-2"
                       >
-                        {branchIg}
+                        {branchTikTok}
                       </a>
                     </div>
                   )}
@@ -450,19 +443,19 @@ export function ContactsPageView({
         })}
       </div>
 
-      {brandInstagram && brandInstagramHref && (
+      {brandTikTok && brandTikTokHref && (
         <div className="p-4 rounded-2xl bg-white border border-[#E5D8C8] flex items-center justify-between gap-3 text-sm">
           <span className="text-[#59392E] font-medium flex items-center gap-2">
-            <Instagram className="w-4 h-4 text-[#C81E1A]" />
-            Síguenos en Instagram
+            <TikTokIcon className="w-4 h-4 text-[#2F1912]" />
+            Síguenos en TikTok
           </span>
           <a
-            href={brandInstagramHref}
+            href={brandTikTokHref}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 font-semibold text-[#C81E1A] hover:underline"
           >
-            {brandInstagram}
+            {brandTikTok}
             <ExternalLink className="w-3.5 h-3.5" />
           </a>
         </div>

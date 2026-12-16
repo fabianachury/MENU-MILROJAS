@@ -63,6 +63,14 @@ export function normalizeExternalUrl(raw?: string): string | undefined {
   return undefined;
 }
 
+export function buildTikTokHref(handle?: string): string | undefined {
+  const trimmed = handle?.trim();
+  if (!trimmed) return undefined;
+  if (/^https?:\/\//i.test(trimmed)) return normalizeExternalUrl(trimmed);
+  const username = trimmed.replace(/^@+/, '').replace(/\/+$/, '');
+  return username ? `https://www.tiktok.com/@${username}` : undefined;
+}
+
 export function getBranchDeliveryPlatforms(branch: Branch): DeliveryPlatform[] {
   if (Array.isArray(branch.deliveryPlatforms)) {
     const result: DeliveryPlatform[] = [];

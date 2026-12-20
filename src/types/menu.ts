@@ -191,6 +191,7 @@ export interface ProductVariant {
 
 export interface BranchProductOverride {
   available: boolean;
+  soldOut?: boolean;
   priceOverride?: number;
   variantPriceOverrides?: Record<string, number>;
   statusLabel?: string;
@@ -226,6 +227,7 @@ export interface ResolvedProduct {
   price: number;
   variants?: ProductVariant[];
   isPriceOverridden: boolean;
+  soldOut: boolean;
   statusLabel?: string;
 }
 

@@ -204,6 +204,7 @@ export function resolveProductForBranch(product: Product, branch: Branch): Resol
       price: minPrice,
       variants: resolvedVariants,
       isPriceOverridden: anyOverridden,
+      soldOut: Boolean(override?.soldOut),
       statusLabel: override?.statusLabel?.trim() || undefined,
     };
   }
@@ -217,6 +218,7 @@ export function resolveProductForBranch(product: Product, branch: Branch): Resol
     product,
     price: hasOverridePrice ? override.priceOverride! : product.basePrice,
     isPriceOverridden: hasOverridePrice && override.priceOverride !== product.basePrice,
+    soldOut: Boolean(override?.soldOut),
     statusLabel: override?.statusLabel?.trim() || undefined,
   };
 }

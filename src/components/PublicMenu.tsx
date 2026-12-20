@@ -530,21 +530,36 @@ export function PublicMenu({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 {activeSection.products.map((resolved) => {
-                  const { product, price, variants, statusLabel } = resolved;
+                  const { product, price, variants, soldOut, statusLabel } = resolved;
                   const hasVariants = Boolean(variants && variants.length > 0);
                   return (
                     <article
                       key={product.id}
                       onClick={() => openProductModal(resolved)}
-                      className="group bg-white rounded-2xl border border-[#E5D8C8] hover:border-[#C81E1A]/45 shadow-xs hover:shadow-lg transition-all duration-200 overflow-hidden flex flex-col cursor-pointer"
+                      className={`group bg-white rounded-2xl border shadow-xs hover:shadow-lg transition-all duration-200 overflow-hidden flex flex-col cursor-pointer ${
+                        soldOut
+                          ? 'border-[#C81E1A]/35'
+                          : 'border-[#E5D8C8] hover:border-[#C81E1A]/45'
+                      }`}
                     >
                       <div className="relative w-full aspect-[4/3] bg-[#F6F1EA] overflow-hidden flex items-center justify-center border-b border-[#F2EAE0]">
                         <img
                           src={product.image}
                           alt={product.name}
                           loading="lazy"
-                          className="w-full h-full object-contain group-hover:scale-[1.03] transition-transform duration-500"
+                          className={`w-full h-full object-contain transition-transform duration-500 ${
+                            soldOut
+                              ? 'grayscale-[35%] opacity-75'
+                              : 'group-hover:scale-[1.03]'
+                          }`}
                         />
+                        {soldOut && (
+                          <div className="absolute inset-0 bg-[#1A0D09]/35 flex items-center justify-center p-4 pointer-events-none">
+                            <span className="px-6 py-2.5 rounded-2xl bg-[#C81E1A]/95 text-white border-2 border-white/90 shadow-[0_12px_30px_rgba(0,0,0,0.48)] font-extrabold text-xl sm:text-2xl tracking-[0.22em] uppercase -rotate-6 select-none">
+                              AGOTADO
+                            </span>
+                          </div>
+                        )}
                       </div>
 
                       <div className="flex-1 p-4 sm:p-5 flex flex-col justify-between min-w-0">

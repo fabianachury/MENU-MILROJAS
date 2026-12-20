@@ -1,5 +1,16 @@
 import { useMemo, useState } from 'react';
-import { Check, ChevronDown, ChevronRight, DollarSign, Minus, Search, Slash, X } from 'lucide-react';
+import {
+  Ban,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  DollarSign,
+  Minus,
+  RotateCcw,
+  Search,
+  Slash,
+  X,
+} from 'lucide-react';
 import type { Branch, MenuCatalog, Product } from '../../types/menu';
 import { formatPrice, sortProductsInLine } from '../../utils/menuHelpers';
 import { LineIcon } from '../LineIcon';
@@ -12,6 +23,7 @@ interface MatrixTabProps {
 export function MatrixTab({ catalog, onUpdateCatalog }: MatrixTabProps) {
   const [search, setSearch] = useState('');
   const [lineFilter, setLineFilter] = useState<string>('all');
+  const [onlySoldOut, setOnlySoldOut] = useState(false);
   const [collapsedLines, setCollapsedLines] = useState<Record<string, boolean>>({});
   const [editingCell, setEditingCell] = useState<{
     productId: string;
@@ -26,6 +38,19 @@ export function MatrixTab({ catalog, onUpdateCatalog }: MatrixTabProps) {
     [catalog.productLines]
   );
 
+  const soldOutCount = useMemo(() => {
+    let total = 0;
+    for (const p of catalog.products) {
+      for (const b of catalog.branches) {
+        const ov = p.branchOverrides[b.id];
+        if (b.enabledLineIds.includes(p.lineId) && ov?.available !== false && ov?.soldOut) {
+          total += 1;
+        }
+      }
+    }
+    return total;
+  }, [catalog.products, catalog.branches]);
+
   const visibleGroups = useMemo(() => {
     const q = search.trim().toLowerCase();
     return sortedLines
@@ -34,14 +59,21 @@ export function MatrixTab({ catalog, onUpdateCatalog }: MatrixTabProps) {
         const lineProducts = sortProductsInLine(
           catalog.products.filter((p) => {
             if (p.lineId !== line.id) return false;
+            if (onlySoldOut) {
+              const hasAnySoldOut = catalog.branches.some((b) => {
+                const ov = p.branchOverrides[b.id];
+                return b.enabledLineIds.includes(p.lineId) && ov?.available !== false && ov?.soldOut;
+              });
+              if (!hasAnySoldOut) return false;
+            }
             if (!q) return true;
             return p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q);
           })
         );
         return { line, lineProducts };
       })
-      .filter(({ lineProducts }) => !search.trim() || lineProducts.length > 0);
-  }, [sortedLines, catalog.products, lineFilter, search]);
+      .filter(({ lineProducts }) => (!search.trim() && !onlySoldOut) || lineProducts.length > 0);
+  }, [sortedLines, catalog.products, catalog.branches, lineFilter, search, onlySoldOut]);
 
   const toggleCollapse = (lineId: string) => {
     setCollapsedLines((prev) => ({ ...prev, [lineId]: !prev[lineId] }));
@@ -92,6 +124,54 @@ export function MatrixTab({ catalog, onUpdateCatalog }: MatrixTabProps) {
         };
       }),
     }));
+  };
+
+  const toggleSoldOutInBranch = (product: Product, branch: Branch) => {
+    const current = product.branchOverrides[branch.id];
+    const nextSoldOut = !Boolean(current?.soldOut);
+
+    onUpdateCatalog((prev) => ({
+      ...prev,
+      products: prev.products.map((p) => {
+        if (p.id !== product.id) return p;
+        const existing = p.branchOverrides[branch.id] ?? { available: true };
+        return {
+          ...p,
+          branchOverrides: {
+            ...p.branchOverrides,
+            [branch.id]: {
+              ...existing,
+              available: existing.available !== false,
+              soldOut: nextSoldOut || undefined,
+            },
+          },
+        };
+      }),
+    }));
+  };
+
+  const clearAllSoldOut = () => {
+    if (soldOutCount === 0) return;
+    if (!confirm('¿Quitar la etiqueta "AGOTADO" de todos los productos en todas las sedes?')) {
+      return;
+    }
+    onUpdateCatalog((prev) => ({
+      ...prev,
+      products: prev.products.map((p) => {
+        const nextOverrides: Product['branchOverrides'] = {};
+        let changed = false;
+        Object.entries(p.branchOverrides).forEach(([branchId, ov]) => {
+          if (ov.soldOut) {
+            changed = true;
+            nextOverrides[branchId] = { ...ov, soldOut: undefined };
+          } else {
+            nextOverrides[branchId] = ov;
+          }
+        });
+        return changed ? { ...p, branchOverrides: nextOverrides } : p;
+      }),
+    }));
+    setOnlySoldOut(false);
   };
 
   const saveCellOverride = () => {
@@ -149,6 +229,12 @@ export function MatrixTab({ catalog, onUpdateCatalog }: MatrixTabProps) {
               Disponible
             </span>
             <span className="inline-flex items-center gap-1.5">
+              <span className="w-5 h-5 rounded-md bg-[#C81E1A] text-white flex items-center justify-center">
+                <Ban className="w-3.5 h-3.5" />
+              </span>
+              Agotado hoy
+            </span>
+            <span className="inline-flex items-center gap-1.5">
               <span className="w-5 h-5 rounded-md bg-[#F2EAE0] text-[#7E5F53] flex items-center justify-center">
                 <Minus className="w-3.5 h-3.5" />
               </span>
@@ -198,7 +284,32 @@ export function MatrixTab({ catalog, onUpdateCatalog }: MatrixTabProps) {
             ))}
           </select>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setOnlySoldOut((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition cursor-pointer ${
+                onlySoldOut
+                  ? 'bg-[#C81E1A] border-[#C81E1A] text-white'
+                  : soldOutCount > 0
+                    ? 'bg-[#FCE9E7] border-[#C81E1A]/35 text-[#A11612] hover:bg-[#FAD6D2]'
+                    : 'bg-white border-[#E5D8C8] text-[#59392E] hover:bg-[#FAF6F0]'
+              }`}
+            >
+              <Ban className="w-3.5 h-3.5" />
+              Agotados ({soldOutCount})
+            </button>
+            {soldOutCount > 0 && (
+              <button
+                type="button"
+                onClick={clearAllSoldOut}
+                title="Quitar etiqueta AGOTADO de todos los productos"
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white border border-[#E5D8C8] hover:border-[#C81E1A] hover:text-[#C81E1A] text-xs font-medium text-[#59392E] transition cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Limpiar agotados
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setAllCollapsed(false)}
@@ -244,10 +355,11 @@ export function MatrixTab({ catalog, onUpdateCatalog }: MatrixTabProps) {
                   line={line}
                   lineProducts={lineProducts}
                   branches={catalog.branches}
-                  collapsed={Boolean(collapsedLines[line.id]) && !search.trim()}
+                  collapsed={Boolean(collapsedLines[line.id]) && !search.trim() && !onlySoldOut}
                   onToggleCollapse={() => toggleCollapse(line.id)}
                   onToggleLine={toggleLineInBranch}
                   onToggleProduct={toggleProductInBranch}
+                  onToggleSoldOut={toggleSoldOutInBranch}
                   onEditOverride={(product, branch) => {
                     const ov = product.branchOverrides[branch.id];
                     const variantPriceInputs: Record<string, string> = {};
@@ -382,6 +494,7 @@ interface FragmentGroupProps {
   onToggleCollapse: () => void;
   onToggleLine: (branchId: string, lineId: string) => void;
   onToggleProduct: (product: Product, branch: Branch) => void;
+  onToggleSoldOut: (product: Product, branch: Branch) => void;
   onEditOverride: (product: Product, branch: Branch) => void;
 }
 
@@ -393,6 +506,7 @@ function FragmentGroup({
   onToggleCollapse,
   onToggleLine,
   onToggleProduct,
+  onToggleSoldOut,
   onEditOverride,
 }: FragmentGroupProps) {
   return (
@@ -475,6 +589,7 @@ function FragmentGroup({
               const lineEnabled = branch.enabledLineIds.includes(line.id);
               const ov = product.branchOverrides[branch.id];
               const available = ov ? ov.available !== false : true;
+              const isSoldOut = Boolean(ov?.soldOut);
               const hasVariants = Boolean(product.variants && product.variants.length > 0);
               const effectivePrice = hasVariants
                 ? Math.min(
@@ -505,42 +620,68 @@ function FragmentGroup({
 
               return (
                 <td key={branch.id} className="py-3 px-4 text-center">
-                  <div className="inline-flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => onToggleProduct(product, branch)}
-                      title={available ? 'Ocultar en esta sede' : 'Habilitar en esta sede'}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                        available
-                          ? 'bg-[#E7EFE4] text-[#354B31] hover:bg-[#D4E4CE]'
-                          : 'bg-[#F2EAE0] text-[#7E5F53] hover:bg-[#E5D8C8]'
-                      }`}
-                    >
-                      {available ? (
-                        <>
-                          <Check className="w-3.5 h-3.5" />
-                          {hasVariants ? `Desde ${formatPrice(effectivePrice)}` : formatPrice(effectivePrice)}
-                        </>
-                      ) : (
-                        <>
-                          <Minus className="w-3.5 h-3.5" />
-                          Oculto
-                        </>
+                  <div className="inline-flex flex-col items-center gap-1.5">
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onToggleProduct(product, branch)}
+                        title={available ? 'Ocultar en esta sede' : 'Habilitar en esta sede'}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                          available
+                            ? isSoldOut
+                              ? 'bg-[#FCE9E7] text-[#A11612] border border-[#C81E1A]/30 hover:bg-[#FAD6D2]'
+                              : 'bg-[#E7EFE4] text-[#354B31] hover:bg-[#D4E4CE]'
+                            : 'bg-[#F2EAE0] text-[#7E5F53] hover:bg-[#E5D8C8]'
+                        }`}
+                      >
+                        {available ? (
+                          <>
+                            <Check className="w-3.5 h-3.5" />
+                            {hasVariants
+                              ? `Desde ${formatPrice(effectivePrice)}`
+                              : formatPrice(effectivePrice)}
+                          </>
+                        ) : (
+                          <>
+                            <Minus className="w-3.5 h-3.5" />
+                            Oculto
+                          </>
+                        )}
+                      </button>
+
+                      {available && (
+                        <button
+                          type="button"
+                          onClick={() => onEditOverride(product, branch)}
+                          title="Ajustar precio o etiqueta especial en esta sede"
+                          className={`w-7 h-7 rounded-lg border flex items-center justify-center transition cursor-pointer ${
+                            hasAnyOverride
+                              ? 'bg-[#FEF1E4] border-[#E46F18] text-[#C95B10]'
+                              : 'bg-white border-[#E5D8C8] text-[#7E5F53] hover:border-[#C81E1A] hover:text-[#C81E1A]'
+                          }`}
+                        >
+                          <DollarSign className="w-3.5 h-3.5" />
+                        </button>
                       )}
-                    </button>
+                    </div>
 
                     {available && (
                       <button
                         type="button"
-                        onClick={() => onEditOverride(product, branch)}
-                        title="Ajustar precio o etiqueta especial en esta sede"
-                        className={`w-7 h-7 rounded-lg border flex items-center justify-center transition cursor-pointer ${
-                          hasAnyOverride
-                            ? 'bg-[#FEF1E4] border-[#E46F18] text-[#C95B10]'
-                            : 'bg-white border-[#E5D8C8] text-[#7E5F53] hover:border-[#C81E1A] hover:text-[#C81E1A]'
+                        onClick={() => onToggleSoldOut(product, branch)}
+                        title={
+                          isSoldOut
+                            ? 'Quitar etiqueta AGOTADO en esta sede'
+                            : 'Marcar como AGOTADO hoy en esta sede'
+                        }
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${
+                          isSoldOut
+                            ? 'bg-[#C81E1A] text-white shadow-xs hover:bg-[#A11612]'
+                            : 'bg-white border border-[#E5D8C8] text-[#7E5F53] hover:border-[#C81E1A] hover:text-[#C81E1A]'
                         }`}
                       >
-                        <DollarSign className="w-3.5 h-3.5" />
+                        <Ban className="w-3 h-3" />
+                        {isSoldOut ? 'AGOTADO' : 'Marcar agotado'}
                       </button>
                     )}
                   </div>

@@ -20,7 +20,7 @@ export function ProductDetailModal({
   resolved,
   onClose,
 }: ProductDetailModalProps) {
-  const { product, price, variants, statusLabel } = resolved;
+  const { product, price, variants, soldOut, statusLabel } = resolved;
   const hasVariants = Boolean(variants && variants.length > 0);
   const line = catalog.productLines.find((l) => l.id === product.lineId);
   const availableBranches = getAvailableBranchesForProduct(catalog, product);
@@ -77,12 +77,21 @@ export function ProductDetailModal({
             <img
               src={product.image}
               alt={product.name}
-              className="w-full h-full object-cover object-center"
+              className={`w-full h-full object-cover object-center ${soldOut ? 'grayscale-[35%] opacity-80' : ''
+                }`}
             />
             {/* Soft top gradient so floating controls always remain readable */}
             <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/55 via-black/20 to-transparent pointer-events-none" />
             {/* Soft bottom fade into the overlapping curved sheet */}
             <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/45 to-transparent pointer-events-none" />
+
+            {soldOut && (
+              <div className="absolute inset-0 bg-[#1A0D09]/35 flex items-center justify-center p-4 pointer-events-none">
+                <span className="px-7 py-2.5 rounded-2xl bg-[#C81E1A]/95 text-white border-2 border-white/90 shadow-[0_12px_32px_rgba(0,0,0,0.5)] font-extrabold text-2xl sm:text-3xl tracking-[0.22em] uppercase -rotate-6 select-none">
+                  AGOTADO
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Seamless curved content sheet overlapping photo */}
@@ -91,8 +100,13 @@ export function ProductDetailModal({
             <div className="w-10 h-1 rounded-full bg-[#E5D8C8] mx-auto -mt-2 mb-1" />
 
             {/* Section & status badges */}
-            {(line || statusLabel) && (
+            {(line || statusLabel || soldOut) && (
               <div className="flex flex-wrap items-center gap-2">
+                {soldOut && (
+                  <span className="px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-[#C81E1A] text-white shadow-2xs">
+                    Agotado hoy en {branch.shortName}
+                  </span>
+                )}
                 {line && (
                   <span className="px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-[#2F1912] text-[#FEF1E4]">
                     {line.name}
@@ -181,19 +195,31 @@ export function ProductDetailModal({
                 Disponibilidad en sedes
               </p>
               <div className="flex flex-wrap gap-2">
-                {availableBranches.map((b) => (
-                  <span
-                    key={b.id}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border ${
-                      b.id === branch.id
-                        ? 'bg-[#E7EFE4] text-[#354B31] border-[#4C6447]/30'
-                        : 'bg-white text-[#59392E] border-[#E5D8C8]'
-                    }`}
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#4C6447]" />
-                    {b.shortName}
-                  </span>
-                ))}
+                {availableBranches.map((b) => {
+                  const branchSoldOut = Boolean(product.branchOverrides[b.id]?.soldOut);
+                  return (
+                    <span
+                      key={b.id}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border ${branchSoldOut
+                          ? 'bg-[#FCE9E7] text-[#A11612] border-[#C81E1A]/30'
+                          : b.id === branch.id
+                            ? 'bg-[#E7EFE4] text-[#354B31] border-[#4C6447]/30'
+                            : 'bg-white text-[#59392E] border-[#E5D8C8]'
+                        }`}
+                    >
+                      <CheckCircle2
+                        className={`w-3.5 h-3.5 ${branchSoldOut ? 'text-[#C81E1A]' : 'text-[#4C6447]'
+                          }`}
+                      />
+                      {b.shortName}
+                      {branchSoldOut && (
+                        <span className="text-[10px] font-bold uppercase tracking-wider">
+                          · Agotado
+                        </span>
+                      )}
+                    </span>
+                  );
+                })}
               </div>
             </div>
 

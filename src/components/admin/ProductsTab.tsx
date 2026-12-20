@@ -1098,52 +1098,130 @@ export function ProductsTab({
                 </div>
               </div>
 
-              {/* Per-branch availability quick toggles */}
-              <div className="pt-2">
-                <label className="block text-xs font-semibold text-[#2F1912] mb-2">
-                  Disponibilidad por sede
-                </label>
+              {/* Per-branch availability & AGOTADO quick toggles */}
+              <div className="pt-2 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#2F1912]">
+                      Disponibilidad y etiqueta «AGOTADO» por sede
+                    </label>
+                    <p className="text-[11px] text-[#7E5F53]">
+                      Activa «Agotado hoy» en cualquier sede para mostrar la etiqueta grande{' '}
+                      <strong className="text-[#C81E1A]">AGOTADO</strong> sobre la foto del producto.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = { ...editing.branchOverrides };
+                        catalog.branches.forEach((b) => {
+                          if (!b.enabledLineIds.includes(editing.lineId)) return;
+                          const cur = next[b.id] ?? { available: true };
+                          if (cur.available !== false) {
+                            next[b.id] = { ...cur, available: true, soldOut: true };
+                          }
+                        });
+                        setEditing({ ...editing, branchOverrides: next });
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-[#FCE9E7] hover:bg-[#C81E1A] text-[#A11612] hover:text-white border border-[#C81E1A]/30 text-[11px] font-semibold transition cursor-pointer"
+                    >
+                      Agotado en todas
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = { ...editing.branchOverrides };
+                        catalog.branches.forEach((b) => {
+                          if (next[b.id]?.soldOut) {
+                            next[b.id] = { ...next[b.id], soldOut: undefined };
+                          }
+                        });
+                        setEditing({ ...editing, branchOverrides: next });
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-white hover:bg-[#FAF6F0] text-[#59392E] border border-[#E5D8C8] text-[11px] font-semibold transition cursor-pointer"
+                    >
+                      Quitar agotado
+                    </button>
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {catalog.branches.map((branch) => {
                     const lineEnabled = branch.enabledLineIds.includes(editing.lineId);
                     const ov = editing.branchOverrides[branch.id];
                     const available = ov ? ov.available !== false : true;
+                    const isSoldOut = Boolean(ov?.soldOut);
                     return (
-                      <label
+                      <div
                         key={branch.id}
-                        className={`flex items-center gap-2 p-2.5 rounded-xl border text-xs ${
+                        className={`p-2.5 rounded-xl border text-xs space-y-2 ${
                           !lineEnabled
-                            ? 'bg-[#FAF6F0] border-dashed border-[#E5D8C8] text-[#7E5F53]/60 cursor-not-allowed'
+                            ? 'bg-[#FAF6F0] border-dashed border-[#E5D8C8] text-[#7E5F53]/60'
                             : available
-                              ? 'bg-[#E7EFE4]/60 border-[#4C6447]/40 text-[#2F1912] cursor-pointer'
-                              : 'bg-white border-[#E5D8C8] text-[#7E5F53] cursor-pointer'
+                              ? isSoldOut
+                                ? 'bg-[#FCE9E7]/55 border-[#C81E1A]/45 text-[#2F1912]'
+                                : 'bg-[#E7EFE4]/60 border-[#4C6447]/40 text-[#2F1912]'
+                              : 'bg-white border-[#E5D8C8] text-[#7E5F53]'
                         }`}
                       >
-                        <input
-                          type="checkbox"
-                          disabled={!lineEnabled}
-                          checked={lineEnabled && available}
-                          onChange={() =>
-                            setEditing({
-                              ...editing,
-                              branchOverrides: {
-                                ...editing.branchOverrides,
-                                [branch.id]: {
-                                  ...editing.branchOverrides[branch.id],
-                                  available: !available,
+                        <label
+                          className={`flex items-center gap-2 ${
+                            lineEnabled ? 'cursor-pointer' : 'cursor-not-allowed'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            disabled={!lineEnabled}
+                            checked={lineEnabled && available}
+                            onChange={() =>
+                              setEditing({
+                                ...editing,
+                                branchOverrides: {
+                                  ...editing.branchOverrides,
+                                  [branch.id]: {
+                                    ...editing.branchOverrides[branch.id],
+                                    available: !available,
+                                  },
                                 },
-                              },
-                            })
-                          }
-                          className="accent-[#4C6447]"
-                        />
-                        <div>
-                          <p className="font-semibold">{branch.shortName}</p>
-                          {!lineEnabled && (
-                            <p className="text-[10px]">Línea desactivada en sede</p>
-                          )}
-                        </div>
-                      </label>
+                              })
+                            }
+                            className="accent-[#4C6447]"
+                          />
+                          <div className="min-w-0">
+                            <p className="font-semibold truncate">{branch.shortName}</p>
+                            {!lineEnabled && (
+                              <p className="text-[10px]">Línea desactivada en sede</p>
+                            )}
+                          </div>
+                        </label>
+
+                        {lineEnabled && available && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditing({
+                                ...editing,
+                                branchOverrides: {
+                                  ...editing.branchOverrides,
+                                  [branch.id]: {
+                                    ...editing.branchOverrides[branch.id],
+                                    available: true,
+                                    soldOut: !isSoldOut || undefined,
+                                  },
+                                },
+                              })
+                            }
+                            className={`w-full py-1 px-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${
+                              isSoldOut
+                                ? 'bg-[#C81E1A] text-white hover:bg-[#A11612] shadow-2xs'
+                                : 'bg-white border border-[#E5D8C8] text-[#7E5F53] hover:border-[#C81E1A] hover:text-[#C81E1A]'
+                            }`}
+                          >
+                            {isSoldOut ? 'AGOTADO hoy' : 'Marcar agotado'}
+                          </button>
+                        )}
+                      </div>
                     );
                   })}
                 </div>

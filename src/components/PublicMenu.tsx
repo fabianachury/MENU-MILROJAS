@@ -42,6 +42,62 @@ type PublicView =
   | { type: 'branches' }
   | { type: 'custom-info'; buttonId: string };
 
+function parseViewFromSearch(search: string): PublicView {
+  const params = new URLSearchParams(search);
+  const vista = params.get('vista');
+  if (vista === 'domicilios') return { type: 'delivery' };
+  if (vista === 'contactos') return { type: 'contacts' };
+  if (vista === 'sedes') return { type: 'branches' };
+  if (vista === 'info') {
+    const buttonId = params.get('btn');
+    if (buttonId) return { type: 'custom-info', buttonId };
+  }
+  const seccion = params.get('seccion');
+  if (seccion) return { type: 'section', lineId: seccion };
+  return { type: 'hub' };
+}
+
+function buildUrlForPublicState(
+  branchSlug: string,
+  view: PublicView,
+  productId?: string | null
+): string {
+  const url = new URL(window.location.href);
+  url.pathname = '/';
+  url.hash = '';
+  url.searchParams.set('sede', branchSlug);
+  url.searchParams.delete('seccion');
+  url.searchParams.delete('vista');
+  url.searchParams.delete('btn');
+  url.searchParams.delete('producto');
+
+  if (view.type === 'section') {
+    url.searchParams.set('seccion', view.lineId);
+  } else if (view.type === 'delivery') {
+    url.searchParams.set('vista', 'domicilios');
+  } else if (view.type === 'contacts') {
+    url.searchParams.set('vista', 'contactos');
+  } else if (view.type === 'branches') {
+    url.searchParams.set('vista', 'sedes');
+  } else if (view.type === 'custom-info') {
+    url.searchParams.set('vista', 'info');
+    url.searchParams.set('btn', view.buttonId);
+  }
+
+  if (productId) {
+    url.searchParams.set('producto', productId);
+  }
+
+  return url.toString();
+}
+
+function areViewsEqual(a: PublicView, b: PublicView): boolean {
+  if (a.type !== b.type) return false;
+  if (a.type === 'section' && b.type === 'section') return a.lineId === b.lineId;
+  if (a.type === 'custom-info' && b.type === 'custom-info') return a.buttonId === b.buttonId;
+  return true;
+}
+
 interface PublicMenuProps {
   catalog: MenuCatalog;
   branch: Branch;
@@ -54,14 +110,33 @@ export function PublicMenu({
   branch,
   onSelectBranch,
 }: PublicMenuProps) {
-  const [activeView, setActiveView] = useState<PublicView>({ type: 'hub' });
-  const [activeProduct, setActiveProduct] = useState<ResolvedProduct | null>(null);
+  const [activeView, setActiveView] = useState<PublicView>(() =>
+    typeof window !== 'undefined' ? parseViewFromSearch(window.location.search) : { type: 'hub' }
+  );
+  const [activeProductId, setActiveProductId] = useState<string | null>(() =>
+    typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('producto')
+      : null
+  );
   const [isPromoModalOpen, setIsPromoModalOpen] = useState(false);
 
-  // Reset to visual sections hub when switching branches
+  // Sync in-menu views & product modal with mobile/browser Back & Forward buttons
   useEffect(() => {
-    setActiveView({ type: 'hub' });
-  }, [branch.id]);
+    const syncFromLocation = () => {
+      const nextView = parseViewFromSearch(window.location.search);
+      const nextProductId = new URLSearchParams(window.location.search).get('producto');
+      setActiveProductId(nextProductId);
+      setActiveView((prev) => {
+        if (!areViewsEqual(prev, nextView)) {
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        }
+        return nextView;
+      });
+    };
+
+    window.addEventListener('popstate', syncFromLocation);
+    return () => window.removeEventListener('popstate', syncFromLocation);
+  }, []);
 
   const activeBanners = useMemo(
     () => getActiveBannersForBranch(catalog, branch.id),
@@ -117,14 +192,61 @@ export function PublicMenu({
       .filter((section) => section.products.length > 0);
   }, [catalog, branch, enabledLines]);
 
+  const activeProduct: ResolvedProduct | null = useMemo(() => {
+    if (!activeProductId) return null;
+    for (const section of allSections) {
+      const found = section.products.find((rp) => rp.product.id === activeProductId);
+      if (found) return found;
+    }
+    return null;
+  }, [allSections, activeProductId]);
+
   const navigateTo = (view: PublicView) => {
+    const sameView = areViewsEqual(activeView, view) && !activeProductId;
     setActiveView(view);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setActiveProductId(null);
+
+    if (typeof window !== 'undefined') {
+      const nextUrl = buildUrlForPublicState(branch.slug, view, null);
+      if (!sameView && nextUrl !== window.location.href) {
+        window.history.pushState({ fromApp: true }, '', nextUrl);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const openProductModal = (resolved: ResolvedProduct) => {
+    setActiveProductId(resolved.product.id);
+    if (typeof window !== 'undefined') {
+      const nextUrl = buildUrlForPublicState(branch.slug, activeView, resolved.product.id);
+      if (nextUrl !== window.location.href) {
+        window.history.pushState({ fromApp: true, fromAppProduct: true }, '', nextUrl);
+      }
+    }
+  };
+
+  const closeProductModal = () => {
+    if (
+      typeof window !== 'undefined' &&
+      (window.history.state as { fromAppProduct?: boolean } | null)?.fromAppProduct
+    ) {
+      window.history.back();
+      return;
+    }
+    setActiveProductId(null);
+    if (typeof window !== 'undefined') {
+      const nextUrl = buildUrlForPublicState(branch.slug, activeView, null);
+      window.history.replaceState({ fromApp: true }, '', nextUrl);
+    }
   };
 
   const handleSelectBranchInline = (nextBranch: Branch) => {
+    setActiveView({ type: 'hub' });
+    setActiveProductId(null);
     onSelectBranch(nextBranch);
-    navigateTo({ type: 'hub' });
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const activeSection = useMemo(() => {
@@ -413,7 +535,7 @@ export function PublicMenu({
                   return (
                     <article
                       key={product.id}
-                      onClick={() => setActiveProduct(resolved)}
+                      onClick={() => openProductModal(resolved)}
                       className="group bg-white rounded-2xl border border-[#E5D8C8] hover:border-[#C81E1A]/45 shadow-xs hover:shadow-lg transition-all duration-200 overflow-hidden flex flex-col cursor-pointer"
                     >
                       <div className="relative w-full aspect-[4/3] bg-[#F6F1EA] overflow-hidden flex items-center justify-center border-b border-[#F2EAE0]">
@@ -726,7 +848,7 @@ export function PublicMenu({
           catalog={catalog}
           branch={branch}
           resolved={activeProduct}
-          onClose={() => setActiveProduct(null)}
+          onClose={closeProductModal}
         />
       )}
 

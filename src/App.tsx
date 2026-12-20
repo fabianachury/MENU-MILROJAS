@@ -80,19 +80,34 @@ export function App() {
     }
   }, [catalog.brand.name, catalog.brand.logoImage]);
 
-  // Sync browser back/forward navigation
-  useEffect(() => {
-    const handlePopState = () => {
-      setIsAdminView(isCurrentPathAdmin());
-    };
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
-
   const activeBranches = useMemo(
     () => catalog.branches.filter((b) => b.active),
     [catalog.branches]
   );
+
+  // Sync browser back/forward navigation across branches and admin view
+  useEffect(() => {
+    const handlePopState = () => {
+      const adminNow = isCurrentPathAdmin();
+      setIsAdminView(adminNow);
+      if (adminNow) return;
+
+      const params = new URLSearchParams(window.location.search);
+      const slug = params.get('sede');
+      if (!slug) {
+        setSelectedBranchId(null);
+        setIsBranchModalOpen(false);
+        return;
+      }
+      const matched = activeBranches.find((b) => b.slug === slug);
+      if (matched) {
+        setSelectedBranchId(matched.id);
+        setIsBranchModalOpen(false);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [activeBranches]);
 
   // If cloud catalog loads a branch matching ?sede=slug that wasn't in initial default, resolve it
   useEffect(() => {
@@ -107,6 +122,17 @@ export function App() {
     [activeBranches, selectedBranchId]
   );
 
+  // Ensure initial URL reflects auto-selected branch from localStorage without adding a history step
+  useEffect(() => {
+    if (isAdminView || !selectedBranch) return;
+    const url = new URL(window.location.href);
+    if (!url.searchParams.get('sede')) {
+      url.pathname = '/';
+      url.searchParams.set('sede', selectedBranch.slug);
+      window.history.replaceState(window.history.state, '', url.toString());
+    }
+  }, [isAdminView, selectedBranch]);
+
   const handleSelectBranch = (branch: Branch) => {
     setSelectedBranchId(branch.id);
     setIsBranchModalOpen(false);
@@ -119,7 +145,13 @@ export function App() {
     url.pathname = '/';
     url.hash = '';
     url.searchParams.set('sede', branch.slug);
-    window.history.replaceState({}, '', url.toString());
+    url.searchParams.delete('seccion');
+    url.searchParams.delete('vista');
+    url.searchParams.delete('btn');
+    url.searchParams.delete('producto');
+    if (url.toString() !== window.location.href) {
+      window.history.pushState({ fromApp: true }, '', url.toString());
+    }
   };
 
   const exitAdmin = () => {

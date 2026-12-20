@@ -87,8 +87,8 @@ export function ProductDetailModal({
 
             {soldOut && (
               <div className="absolute inset-0 bg-[#1A0D09]/35 flex items-center justify-center p-4 pointer-events-none">
-                <span className="px-7 py-2.5 rounded-2xl bg-[#C81E1A]/95 text-white border-2 border-white/90 shadow-[0_12px_32px_rgba(0,0,0,0.5)] font-extrabold text-2xl sm:text-3xl tracking-[0.22em] uppercase -rotate-6 select-none">
-                  AGOTADO
+                <span className="px-6 py-2.5 rounded-2xl bg-[#C81E1A]/95 text-white border-2 border-white/90 shadow-[0_12px_32px_rgba(0,0,0,0.5)] font-extrabold text-lg sm:text-2xl tracking-[0.15em] uppercase -rotate-6 text-center select-none">
+                  AGOTADO POR HOY
                 </span>
               </div>
             )}

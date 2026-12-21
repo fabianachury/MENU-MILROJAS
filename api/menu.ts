@@ -1,74 +1,39 @@
-import { get, put } from '@vercel/blob';
-import defaultCatalog from '../src/data/menuData.json' with { type: 'json' };
 import type { MenuCatalog } from '../src/types/menu.js';
-import { isRequestAuthenticated, jsonResponse } from './_auth.js';
-
-const BLOB_PATH = 'milrojas-menu/catalog-v1.json';
-
-function sanitizeForPublic(catalog: MenuCatalog): MenuCatalog {
-  return {
-    ...catalog,
-    brand: {
-      ...catalog.brand,
-      adminPin: '',
-      cloudinary: undefined,
-    },
-  };
-}
-
-function isValidCatalog(data: unknown): data is MenuCatalog {
-  if (!data || typeof data !== 'object') return false;
-  const c = data as MenuCatalog;
-  return Boolean(
-    c.brand &&
-      Array.isArray(c.branches) &&
-      Array.isArray(c.productLines) &&
-      Array.isArray(c.products)
-  );
-}
-
-function hasBlobStorageConfigured(): boolean {
-  return Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
-}
-
-async function readStoredCatalog(): Promise<MenuCatalog | null> {
-  if (!hasBlobStorageConfigured()) return null;
-
-  for (const access of ['private', 'public'] as const) {
-    try {
-      const result = await get(BLOB_PATH, { access, useCache: false });
-      if (!result || result.statusCode !== 200 || !result.stream) continue;
-      const parsed = (await new Response(result.stream).json()) as unknown;
-      if (isValidCatalog(parsed)) return parsed;
-    } catch {
-      // Try next access mode (supports both Private and Public Vercel Blob stores)
-    }
-  }
-  return null;
-}
+import { getSessionFromRequest, isRequestAuthenticated, jsonResponse } from './_auth.js';
+import {
+  getDefaultCatalog,
+  hasBlobStorageConfigured,
+  isValidCatalog,
+  readStoredCatalog,
+  sanitizeForPublic,
+  writeStoredCatalog,
+} from './_catalog.js';
 
 export async function GET(request: Request): Promise<Response> {
   const isAdmin = isRequestAuthenticated(request);
   try {
     const stored = await readStoredCatalog();
-    const catalog: MenuCatalog = stored ?? (defaultCatalog as MenuCatalog);
+    const catalog: MenuCatalog = stored ?? getDefaultCatalog();
     return jsonResponse({
       catalog: isAdmin ? catalog : sanitizeForPublic(catalog),
       source: stored ? 'cloud' : 'default',
     });
   } catch {
+    const fallback = getDefaultCatalog();
     return jsonResponse({
-      catalog: isAdmin
-        ? (defaultCatalog as MenuCatalog)
-        : sanitizeForPublic(defaultCatalog as MenuCatalog),
+      catalog: isAdmin ? fallback : sanitizeForPublic(fallback),
       source: 'default',
     });
   }
 }
 
 export async function PUT(request: Request): Promise<Response> {
+  // ONLY full ADMINISTRADOR can overwrite the full catalog
   if (!isRequestAuthenticated(request)) {
-    return jsonResponse({ error: 'No autorizado. Inicia sesión como administrador.' }, 401);
+    return jsonResponse(
+      { error: 'No autorizado. Solo el administrador principal puede guardar cambios generales.' },
+      403
+    );
   }
 
   if (!hasBlobStorageConfigured()) {
@@ -109,25 +74,130 @@ export async function PUT(request: Request): Promise<Response> {
     updatedAt: new Date().toISOString(),
   };
 
-  const serialized = JSON.stringify(updated);
-  let lastError: unknown = null;
+  try {
+    await writeStoredCatalog(updated);
+    return jsonResponse({ ok: true, updatedAt: updated.updatedAt });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Error al escribir en Vercel Blob.';
+    return jsonResponse({ error: `No se pudo guardar en la nube: ${message}` }, 500);
+  }
+}
 
-  for (const access of ['private', 'public'] as const) {
-    try {
-      await put(BLOB_PATH, serialized, {
-        access,
-        addRandomSuffix: false,
-        allowOverwrite: true,
-        contentType: 'application/json; charset=utf-8',
-        cacheControlMaxAge: 0,
-      });
-      return jsonResponse({ ok: true, updatedAt: updated.updatedAt });
-    } catch (err) {
-      lastError = err;
+/**
+ * Restricted PATCH endpoint: allows a logged-in branch staff user (or admin)
+ * to ONLY toggle `soldOut` ("AGOTADO POR HOY") on products belonging to their OWN branch.
+ * Branch ID is taken strictly from the signed HttpOnly session cookie for branch users.
+ */
+export async function PATCH(request: Request): Promise<Response> {
+  const session = getSessionFromRequest(request);
+  if (!session) {
+    return jsonResponse({ error: 'No autorizado. Inicia sesión nuevamente.' }, 401);
+  }
+
+  if (!hasBlobStorageConfigured()) {
+    return jsonResponse(
+      {
+        error:
+          'Falta conectar Vercel Blob en tu proyecto (Vercel → Storage → Create Blob Store → Connect to Project).',
+      },
+      503
+    );
+  }
+
+  let body: {
+    branchId?: string;
+    updates?: Array<{ productId?: unknown; soldOut?: unknown }>;
+    productId?: unknown;
+    soldOut?: unknown;
+  } | null = null;
+
+  try {
+    body = (await request.json()) as typeof body;
+  } catch {
+    return jsonResponse({ error: 'Solicitud inválida.' }, 400);
+  }
+
+  const targetBranchId =
+    session.role === 'branch'
+      ? session.branchId
+      : typeof body?.branchId === 'string'
+        ? body.branchId.trim()
+        : '';
+
+  if (!targetBranchId) {
+    return jsonResponse({ error: 'Sede no especificada.' }, 400);
+  }
+
+  const rawUpdates = Array.isArray(body?.updates)
+    ? body.updates
+    : body && typeof body.productId === 'string'
+      ? [{ productId: body.productId, soldOut: body.soldOut }]
+      : [];
+
+  const cleanUpdates = new Map<string, boolean>();
+  for (const item of rawUpdates) {
+    if (typeof item?.productId === 'string' && typeof item?.soldOut === 'boolean') {
+      cleanUpdates.set(item.productId, item.soldOut);
     }
   }
 
-  const message =
-    lastError instanceof Error ? lastError.message : 'Error al escribir en Vercel Blob.';
-  return jsonResponse({ error: `No se pudo guardar en la nube: ${message}` }, 500);
+  if (cleanUpdates.size === 0) {
+    return jsonResponse({ error: 'No se recibieron cambios válidos de disponibilidad.' }, 400);
+  }
+
+  const currentCatalog = (await readStoredCatalog()) ?? getDefaultCatalog();
+  const branch = currentCatalog.branches.find((b) => b.id === targetBranchId && b.active);
+  if (!branch) {
+    return jsonResponse({ error: 'La sede asignada no existe o se encuentra inactiva.' }, 404);
+  }
+
+  // Re-verify branch staff credentials are still active if role === 'branch'
+  if (session.role === 'branch') {
+    const staffValid = Boolean(
+      branch.staffAccess &&
+        branch.staffAccess.active !== false &&
+        branch.staffAccess.username.trim().toLowerCase() === session.username.trim().toLowerCase()
+    );
+    if (!staffValid) {
+      return jsonResponse({ error: 'El acceso de esta sede fue desactivado.' }, 403);
+    }
+  }
+
+  const enabledLines = new Set(branch.enabledLineIds);
+  const updatedCatalog: MenuCatalog = {
+    ...currentCatalog,
+    updatedAt: new Date().toISOString(),
+    products: currentCatalog.products.map((product) => {
+      if (!cleanUpdates.has(product.id)) return product;
+      // Branch staff can ONLY update active products belonging to enabled lines of their branch
+      if (!product.active || !enabledLines.has(product.lineId)) return product;
+      const existingOv = product.branchOverrides[targetBranchId];
+      if (existingOv && existingOv.available === false) return product;
+
+      const nextSoldOut = cleanUpdates.get(product.id)!;
+      return {
+        ...product,
+        branchOverrides: {
+          ...product.branchOverrides,
+          [targetBranchId]: {
+            ...existingOv,
+            available: true,
+            soldOut: nextSoldOut ? true : undefined,
+          },
+        },
+      };
+    }),
+  };
+
+  try {
+    await writeStoredCatalog(updatedCatalog);
+    return jsonResponse({
+      ok: true,
+      updatedAt: updatedCatalog.updatedAt,
+      branchId: targetBranchId,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Error al escribir en Vercel Blob.';
+    return jsonResponse({ error: `No se pudo guardar en la nube: ${message}` }, 500);
+  }
 }

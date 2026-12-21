@@ -8,13 +8,17 @@ import {
   Clock,
   Cloud,
   ExternalLink,
+  Eye,
+  EyeOff,
   ImagePlus,
+  KeyRound,
   Loader2,
   MapPin,
   Pencil,
   Phone,
   Plus,
   Trash2,
+  UserCheck,
   X,
 } from 'lucide-react';
 import type { Branch, DeliveryPlatform, MenuCatalog } from '../../types/menu';
@@ -69,6 +73,8 @@ const QUICK_PLATFORM_PRESETS = [
 export function BranchesTab({ catalog, onUpdateCatalog }: BranchesTabProps) {
   const [editing, setEditing] = useState<Branch | null>(null);
   const [isNew, setIsNew] = useState(false);
+  const [showStaffPassword, setShowStaffPassword] = useState(false);
+  const [staffError, setStaffError] = useState<string | null>(null);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadFeedback, setUploadFeedback] = useState<{ ok: boolean; message: string } | null>(
     null
@@ -81,6 +87,8 @@ export function BranchesTab({ catalog, onUpdateCatalog }: BranchesTabProps) {
   const openNew = () => {
     setIsNew(true);
     setUploadFeedback(null);
+    setShowStaffPassword(false);
+    setStaffError(null);
     setEditing({
       ...EMPTY_BRANCH,
       id: `sede-${Date.now()}`,
@@ -92,12 +100,21 @@ export function BranchesTab({ catalog, onUpdateCatalog }: BranchesTabProps) {
   const openEdit = (branch: Branch) => {
     setIsNew(false);
     setUploadFeedback(null);
+    setShowStaffPassword(false);
+    setStaffError(null);
     const existingPlatforms: DeliveryPlatform[] = Array.isArray(branch.deliveryPlatforms)
       ? branch.deliveryPlatforms.map((p) => ({ ...p, active: p.active !== false }))
       : getBranchDeliveryPlatforms(branch);
     setEditing({
       ...branch,
       coverImage: branch.coverImage ?? '',
+      staffAccess: branch.staffAccess
+        ? {
+            username: branch.staffAccess.username ?? '',
+            password: branch.staffAccess.password ?? '',
+            active: branch.staffAccess.active !== false,
+          }
+        : undefined,
       deliveryPlatforms: existingPlatforms,
     });
   };
@@ -175,6 +192,49 @@ export function BranchesTab({ catalog, onUpdateCatalog }: BranchesTabProps) {
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing || !editing.name.trim()) return;
+    setStaffError(null);
+
+    // Validate optional branch staff access credentials
+    const rawStaffUser = editing.staffAccess?.username?.trim() ?? '';
+    const rawStaffPass = editing.staffAccess?.password?.trim() ?? '';
+    const staffEnabled = editing.staffAccess?.active !== false;
+
+    let normalizedStaffAccess: Branch['staffAccess'] = undefined;
+    if (rawStaffUser || rawStaffPass) {
+      if (!rawStaffUser || !rawStaffPass) {
+        setStaffError(
+          'Para activar el usuario de esta sede debes ingresar tanto el usuario como la contraseña (o dejar ambos vacíos).'
+        );
+        return;
+      }
+      const lowerUser = rawStaffUser.toLowerCase();
+      if (lowerUser === 'admin' || lowerUser === 'administrador') {
+        setStaffError(
+          'No puedes usar "admin" ni "administrador" como usuario de sede; están reservados para el administrador principal.'
+        );
+        return;
+      }
+      if (rawStaffPass.length < 4) {
+        setStaffError('La contraseña del usuario de sede debe tener al menos 4 caracteres.');
+        return;
+      }
+      const duplicate = catalog.branches.find(
+        (b) =>
+          b.id !== editing.id &&
+          b.staffAccess?.username?.trim().toLowerCase() === lowerUser
+      );
+      if (duplicate) {
+        setStaffError(
+          `El usuario "${rawStaffUser}" ya está asignado a "${duplicate.shortName}". Elige un nombre único.`
+        );
+        return;
+      }
+      normalizedStaffAccess = {
+        username: rawStaffUser,
+        password: rawStaffPass,
+        active: staffEnabled,
+      };
+    }
 
     const cleanedPlatforms: DeliveryPlatform[] = (editing.deliveryPlatforms ?? [])
       .map((p) => ({
@@ -200,6 +260,7 @@ export function BranchesTab({ catalog, onUpdateCatalog }: BranchesTabProps) {
       rappiButtonText: undefined,
       badge: editing.badge?.trim() || undefined,
       coverImage: editing.coverImage?.trim() || undefined,
+      staffAccess: normalizedStaffAccess,
     };
 
     onUpdateCatalog((prev) => ({
@@ -312,6 +373,22 @@ export function BranchesTab({ catalog, onUpdateCatalog }: BranchesTabProps) {
                     <Phone className="w-3.5 h-3.5 text-[#4C6447] shrink-0 mt-0.5" />
                     {branch.phone}
                   </p>
+                  {branch.staffAccess?.username && (
+                    <p className="flex items-center gap-1.5 pt-1">
+                      <UserCheck className="w-3.5 h-3.5 text-[#C81E1A] shrink-0" />
+                      <span>
+                        Usuario sede:{' '}
+                        <strong className="font-mono text-[#2C1E18]">
+                          {branch.staffAccess.username}
+                        </strong>
+                        {branch.staffAccess.active === false && (
+                          <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-[#F2EAE0] text-[#7E6559]">
+                            Pausado
+                          </span>
+                        )}
+                      </span>
+                    </p>
+                  )}
                 </div>
 
                 {/* Delivery Platforms Summary */}
@@ -985,6 +1062,149 @@ export function BranchesTab({ catalog, onUpdateCatalog }: BranchesTabProps) {
                         );
                       })}
                     </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Restricted Branch Staff Account (ONLY toggles AGOTADO POR HOY on this branch) */}
+              <div className="p-4 rounded-2xl bg-[#FAF6F0] border border-[#E6D8C8] space-y-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold text-[#2C1E18] flex items-center gap-1.5">
+                      <KeyRound className="w-3.5 h-3.5 text-[#C81E1A]" />
+                      Usuario de esta sede (solo AGOTADO POR HOY)
+                    </p>
+                    <p className="text-[11px] text-[#7E6559] mt-0.5">
+                      Permite que el encargado de{' '}
+                      <strong>{editing.shortName || editing.name || 'esta sede'}</strong> entre a{' '}
+                      <code className="font-mono">/gestion-milrojas</code> únicamente para marcar o
+                      quitar <strong>AGOTADO POR HOY</strong> en sus productos (sin acceso a precios,
+                      otras sedes ni ajustes).
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const suggested =
+                        slugify(editing.shortName || editing.name || 'sede') || 'sede';
+                      setStaffError(null);
+                      setEditing({
+                        ...editing,
+                        staffAccess: {
+                          username: editing.staffAccess?.username || suggested,
+                          password: editing.staffAccess?.password || '',
+                          active: true,
+                        },
+                      });
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-white border border-[#E6D8C8] hover:border-[#C81E1A] text-[11px] font-semibold text-[#553E34] hover:text-[#C81E1A] transition cursor-pointer shrink-0"
+                  >
+                    Sugerir usuario
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#2C1E18] mb-1">
+                      Usuario de la sede
+                    </label>
+                    <input
+                      type="text"
+                      autoComplete="off"
+                      value={editing.staffAccess?.username ?? ''}
+                      onChange={(e) => {
+                        setStaffError(null);
+                        setEditing({
+                          ...editing,
+                          staffAccess: {
+                            username: e.target.value,
+                            password: editing.staffAccess?.password ?? '',
+                            active: editing.staffAccess?.active !== false,
+                          },
+                        });
+                      }}
+                      placeholder={`Ej. ${slugify(editing.shortName || 'ciudad-montes') || 'sede'}`}
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#E6D8C8] text-xs sm:text-sm font-mono"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#2C1E18] mb-1">
+                      Contraseña de la sede
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showStaffPassword ? 'text' : 'password'}
+                        autoComplete="new-password"
+                        value={editing.staffAccess?.password ?? ''}
+                        onChange={(e) => {
+                          setStaffError(null);
+                          setEditing({
+                            ...editing,
+                            staffAccess: {
+                              username: editing.staffAccess?.username ?? '',
+                              password: e.target.value,
+                              active: editing.staffAccess?.active !== false,
+                            },
+                          });
+                        }}
+                        placeholder="Mínimo 4 caracteres"
+                        className="w-full pl-3 pr-9 py-2 rounded-xl bg-white border border-[#E6D8C8] text-xs sm:text-sm font-mono"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowStaffPassword((v) => !v)}
+                        aria-label={showStaffPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#7E6559] hover:text-[#2C1E18] cursor-pointer"
+                      >
+                        {showStaffPassword ? (
+                          <EyeOff className="w-4 h-4" />
+                        ) : (
+                          <Eye className="w-4 h-4" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {(editing.staffAccess?.username || editing.staffAccess?.password) && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#2C1E18] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={editing.staffAccess?.active !== false}
+                        onChange={(e) =>
+                          setEditing({
+                            ...editing,
+                            staffAccess: {
+                              username: editing.staffAccess?.username ?? '',
+                              password: editing.staffAccess?.password ?? '',
+                              active: e.target.checked,
+                            },
+                          })
+                        }
+                        className="accent-[#4C6447] w-4 h-4"
+                      />
+                      Acceso de esta sede activo
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStaffError(null);
+                        setEditing({ ...editing, staffAccess: undefined });
+                      }}
+                      className="text-[11px] font-semibold text-red-700 hover:underline cursor-pointer"
+                    >
+                      Quitar usuario de esta sede
+                    </button>
+                  </div>
+                )}
+
+                {staffError && (
+                  <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{staffError}</span>
                   </div>
                 )}
               </div>

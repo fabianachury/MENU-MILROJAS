@@ -3,6 +3,10 @@ import crypto from 'node:crypto';
 const COOKIE_NAME = 'milrojas_admin_session';
 const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
 
+export type SessionInfo =
+  | { role: 'admin'; exp: number }
+  | { role: 'branch'; branchId: string; username: string; exp: number };
+
 function getSecret(): string {
   const secret = process.env.ADMIN_SESSION_SECRET || process.env.ADMIN_PASSWORD;
   if (!secret) {
@@ -15,19 +19,32 @@ export function isServerAuthConfigured(): boolean {
   return Boolean(process.env.ADMIN_PASSWORD && process.env.ADMIN_PASSWORD.trim().length >= 6);
 }
 
-export function verifyAdminPassword(candidate: string): boolean {
-  const expected = process.env.ADMIN_PASSWORD?.trim();
+export function verifySecretConstantTime(candidate: string, expected: string): boolean {
   if (!expected || !candidate) return false;
-
   const a = Buffer.from(candidate, 'utf8');
   const b = Buffer.from(expected, 'utf8');
   if (a.length !== b.length) return false;
   return crypto.timingSafeEqual(a, b);
 }
 
-export function createSessionToken(): string {
+export function verifyAdminPassword(candidate: string): boolean {
+  const expected = process.env.ADMIN_PASSWORD?.trim();
+  if (!expected) return false;
+  return verifySecretConstantTime(candidate, expected);
+}
+
+export function createSessionToken(
+  identity: { role: 'admin' } | { role: 'branch'; branchId: string; username: string } = {
+    role: 'admin',
+  }
+): string {
   const exp = Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS;
-  const payload = Buffer.from(JSON.stringify({ role: 'admin', exp })).toString('base64url');
+  const session: SessionInfo =
+    identity.role === 'admin'
+      ? { role: 'admin', exp }
+      : { role: 'branch', branchId: identity.branchId, username: identity.username, exp };
+
+  const payload = Buffer.from(JSON.stringify(session)).toString('base64url');
   const sig = crypto
     .createHmac('sha256', getSecret())
     .update(payload)
@@ -35,10 +52,10 @@ export function createSessionToken(): string {
   return `${payload}.${sig}`;
 }
 
-export function verifySessionToken(token: string | undefined): boolean {
-  if (!token) return false;
+export function parseSessionToken(token: string | undefined): SessionInfo | null {
+  if (!token) return null;
   const parts = token.split('.');
-  if (parts.length !== 2) return false;
+  if (parts.length !== 2) return null;
   const [payload, sig] = parts;
 
   try {
@@ -49,17 +66,42 @@ export function verifySessionToken(token: string | undefined): boolean {
 
     const a = Buffer.from(sig, 'utf8');
     const b = Buffer.from(expectedSig, 'utf8');
-    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
 
-    const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
-      role?: string;
-      exp?: number;
-    };
-    if (decoded.role !== 'admin' || typeof decoded.exp !== 'number') return false;
-    return decoded.exp > Math.floor(Date.now() / 1000);
+    const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as Partial<
+      SessionInfo
+    >;
+    if (typeof decoded.exp !== 'number' || decoded.exp <= Math.floor(Date.now() / 1000)) {
+      return null;
+    }
+
+    if (decoded.role === 'admin') {
+      return { role: 'admin', exp: decoded.exp };
+    }
+
+    if (
+      decoded.role === 'branch' &&
+      typeof decoded.branchId === 'string' &&
+      decoded.branchId.trim().length > 0 &&
+      typeof decoded.username === 'string'
+    ) {
+      return {
+        role: 'branch',
+        branchId: decoded.branchId,
+        username: decoded.username,
+        exp: decoded.exp,
+      };
+    }
+
+    return null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+export function verifySessionToken(token: string | undefined): boolean {
+  const session = parseSessionToken(token);
+  return session?.role === 'admin';
 }
 
 export function getSessionCookieFromRequest(req: Request): string | undefined {
@@ -75,9 +117,15 @@ export function getSessionCookieFromRequest(req: Request): string | undefined {
   return undefined;
 }
 
-export function isRequestAuthenticated(req: Request): boolean {
+export function getSessionFromRequest(req: Request): SessionInfo | null {
   const token = getSessionCookieFromRequest(req);
-  return verifySessionToken(token);
+  return parseSessionToken(token);
+}
+
+/** True ONLY for full Administrator sessions */
+export function isRequestAuthenticated(req: Request): boolean {
+  const session = getSessionFromRequest(req);
+  return session?.role === 'admin';
 }
 
 export function buildSetSessionCookieHeader(token: string): string {
@@ -108,4 +156,3 @@ export function jsonResponse(
     },
   });
 }
-

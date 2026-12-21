@@ -154,6 +154,15 @@ export interface DeliveryPlatform {
   active?: boolean;
 }
 
+export interface BranchStaffAccess {
+  /** Login username for this branch's staff (case-insensitive) */
+  username: string;
+  /** Login password for this branch's staff (stripped from public/staff GET responses) */
+  password: string;
+  /** Whether this branch user can log in (defaults to true when username & password are set) */
+  active?: boolean;
+}
+
 export interface Branch {
   id: string;
   slug: string;
@@ -178,6 +187,8 @@ export interface Branch {
   badge?: string;
   /** Optional custom cover photo for the branch card (falls back to first available product or brand hero) */
   coverImage?: string;
+  /** Optional restricted staff account for this branch (can ONLY toggle AGOTADO POR HOY on this branch) */
+  staffAccess?: BranchStaffAccess;
   active: boolean;
   enabledLineIds: string[];
   customLineOrder?: boolean;

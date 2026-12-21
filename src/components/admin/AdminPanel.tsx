@@ -16,10 +16,12 @@ import {
   ShieldCheck,
   Store,
   Upload,
+  User,
 } from 'lucide-react';
 import type { StorageMode } from '../../hooks/useMenuCatalog';
 import type { Branch, CloudinaryConfig, MenuCatalog } from '../../types/menu';
 import { BranchesTab } from './BranchesTab';
+import { BranchSoldOutPanel } from './BranchSoldOutPanel';
 import { LinesTab } from './LinesTab';
 import { MatrixTab } from './MatrixTab';
 import { ProductsTab } from './ProductsTab';
@@ -29,6 +31,9 @@ import { SettingsTab } from './SettingsTab';
 
 type AdminTab = 'matrix' | 'branches' | 'lines' | 'products' | 'banners' | 'qr' | 'settings';
 type AuthMode = 'checking' | 'cloud' | 'local-dev' | 'unavailable';
+type ActiveSession =
+  | { role: 'admin' }
+  | { role: 'branch'; branchId: string; username: string };
 
 interface AdminPanelProps {
   catalog: MenuCatalog;
@@ -64,7 +69,8 @@ export function AdminPanel({
   onPreviewBranch,
 }: AdminPanelProps) {
   const [authMode, setAuthMode] = useState<AuthMode>('checking');
-  const [unlocked, setUnlocked] = useState(false);
+  const [session, setSession] = useState<ActiveSession | null>(null);
+  const [usernameInput, setUsernameInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
   const [submittingAuth, setSubmittingAuth] = useState(false);
@@ -91,14 +97,25 @@ export function AdminPanel({
         if (res.ok && contentType.includes('application/json')) {
           const data = (await res.json()) as {
             authenticated?: boolean;
+            role?: 'admin' | 'branch';
+            branchId?: string;
+            username?: string;
             configured?: boolean;
             cloudinary?: CloudinaryConfig;
           };
           if (cancelled) return;
           setAuthMode('cloud');
           if (data.authenticated) {
-            setUnlocked(true);
-            onApplyServerCloudinary(data.cloudinary);
+            if (data.role === 'branch' && data.branchId) {
+              setSession({
+                role: 'branch',
+                branchId: data.branchId,
+                username: data.username || 'sede',
+              });
+            } else {
+              setSession({ role: 'admin' });
+              onApplyServerCloudinary(data.cloudinary);
+            }
           } else if (data.configured === false) {
             setAuthError(
               'Falta configurar la variable ADMIN_PASSWORD en el panel de Vercel (Settings → Environment Variables).'
@@ -135,42 +152,80 @@ export function AdminPanel({
       return;
     }
 
+    const cleanUser = usernameInput.trim();
+    const cleanPass = passwordInput;
+
     // Local development fallback (ONLY active during local `npm run dev`, never in production)
     if (authMode === 'local-dev' && import.meta.env.DEV) {
+      const lowerUser = cleanUser.toLowerCase();
+      const isAdminUser = !lowerUser || lowerUser === 'admin' || lowerUser === 'administrador';
       const localExpected =
         ((import.meta.env.VITE_LOCAL_ADMIN_PASSWORD as string | undefined) || 'milrojas2026').trim();
-      if (passwordInput.trim() === localExpected) {
-        setUnlocked(true);
+
+      if (isAdminUser && cleanPass.trim() === localExpected) {
+        setSession({ role: 'admin' });
         setPasswordInput('');
-      } else {
-        setAuthError('Contraseña incorrecta.');
+        return;
       }
+
+      if (cleanUser) {
+        const matchedBranch = catalog.branches.find(
+          (b) =>
+            b.active &&
+            b.staffAccess &&
+            b.staffAccess.active !== false &&
+            b.staffAccess.username.trim().toLowerCase() === lowerUser &&
+            b.staffAccess.password.trim() === cleanPass.trim()
+        );
+        if (matchedBranch && matchedBranch.staffAccess) {
+          setSession({
+            role: 'branch',
+            branchId: matchedBranch.id,
+            username: matchedBranch.staffAccess.username.trim(),
+          });
+          setPasswordInput('');
+          return;
+        }
+      }
+
+      setAuthError('Usuario o contraseña incorrectos.');
       return;
     }
 
-    // Production / Netlify real server-side authentication
+    // Production real server-side authentication (Admin or Branch Staff)
     setSubmittingAuth(true);
     try {
       const res = await fetch('/api/admin-auth', {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: passwordInput }),
+        body: JSON.stringify({ username: cleanUser, password: cleanPass }),
       });
       const data = (await res.json().catch(() => null)) as {
         authenticated?: boolean;
+        role?: 'admin' | 'branch';
+        branchId?: string;
+        username?: string;
         error?: string;
         cloudinary?: CloudinaryConfig;
       } | null;
 
       if (!res.ok || !data?.authenticated) {
-        setAuthError(data?.error || 'Contraseña incorrecta.');
+        setAuthError(data?.error || 'Usuario o contraseña incorrectos.');
         return;
       }
 
-      setUnlocked(true);
       setPasswordInput('');
-      onApplyServerCloudinary(data.cloudinary);
+      if (data.role === 'branch' && data.branchId) {
+        setSession({
+          role: 'branch',
+          branchId: data.branchId,
+          username: data.username || cleanUser,
+        });
+      } else {
+        setSession({ role: 'admin' });
+        onApplyServerCloudinary(data.cloudinary);
+      }
       await onReloadFromCloud();
     } catch {
       setAuthError('No se pudo conectar con el servidor de autenticación.');
@@ -190,8 +245,9 @@ export function AdminPanel({
         // ignore
       }
     }
-    setUnlocked(false);
+    setSession(null);
     setPasswordInput('');
+    setUsernameInput('');
   };
 
   const handlePublishCloud = async () => {
@@ -231,7 +287,7 @@ export function AdminPanel({
     );
   }
 
-  if (!unlocked) {
+  if (!session) {
     return (
       <div className="min-h-screen bg-[#FAF6F0] colonial-pattern flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-[#FDFBF7] border border-[#E5D8C8] rounded-3xl shadow-2xl p-8 space-y-6">
@@ -249,21 +305,46 @@ export function AdminPanel({
             )}
             <h1 className="font-serif text-3xl font-semibold text-[#2F1912]">Acceso Privado</h1>
             <p className="text-xs text-[#59392E]">
-              {catalog.brand.name} · Gestión interna de sedes y carta
+              {catalog.brand.name} · Administrador o encargado de sede
             </p>
           </div>
 
           {authMode === 'local-dev' && (
             <div className="p-3 rounded-xl bg-[#FEF1E4] border border-[#E46F18]/30 text-[11px] text-[#9A4309] text-center">
-              <strong>Modo local de pruebas (localhost)</strong>. Al publicar en Vercel, la
-              contraseña se valida directamente en servidor con <code className="font-mono">ADMIN_PASSWORD</code>.
+              <strong>Modo local de pruebas (localhost)</strong>. Al publicar en Vercel, las
+              credenciales se validan directamente en servidor.
             </div>
           )}
 
           <form onSubmit={handleLoginSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-[#2F1912] mb-1.5">
-                Contraseña de administrador
+                Usuario
+              </label>
+              <div className="relative">
+                <User className="w-4 h-4 text-[#7E5F53] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  autoComplete="username"
+                  value={usernameInput}
+                  onChange={(e) => {
+                    setUsernameInput(e.target.value);
+                    setAuthError(null);
+                  }}
+                  placeholder="admin o usuario de tu sede"
+                  autoFocus
+                  disabled={authMode === 'unavailable' || submittingAuth}
+                  className="w-full pl-10 pr-4 py-3 rounded-xl bg-white border border-[#E5D8C8] text-sm text-[#2F1912] focus:outline-none focus:border-[#C81E1A]"
+                />
+              </div>
+              <p className="text-[11px] text-[#7E5F53] mt-1">
+                Para Administrador escribe <code className="font-mono">admin</code> (o déjalo vacío).
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#2F1912] mb-1.5">
+                Contraseña
               </label>
               <input
                 type="password"
@@ -274,7 +355,6 @@ export function AdminPanel({
                   setAuthError(null);
                 }}
                 placeholder="••••••••••••"
-                autoFocus
                 disabled={authMode === 'unavailable' || submittingAuth}
                 className="w-full px-4 py-3 rounded-xl bg-white border border-[#E5D8C8] text-center text-base tracking-widest focus:outline-none focus:border-[#C81E1A]"
               />
@@ -312,6 +392,44 @@ export function AdminPanel({
           </button>
         </div>
       </div>
+    );
+  }
+
+  // Restricted view for per-branch staff accounts (ONLY toggle AGOTADO POR HOY on their branch)
+  if (session.role === 'branch') {
+    const assignedBranch = catalog.branches.find((b) => b.id === session.branchId);
+    if (!assignedBranch) {
+      return (
+        <div className="min-h-screen bg-[#FAF6F0] flex items-center justify-center p-4">
+          <div className="max-w-md w-full bg-white border border-[#E5D8C8] rounded-2xl p-6 text-center space-y-4">
+            <p className="font-serif text-2xl font-bold text-[#2F1912]">Sede no disponible</p>
+            <p className="text-sm text-[#59392E]">
+              La sede asignada a tu usuario ya no se encuentra activa. Comunícate con el
+              administrador.
+            </p>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="px-5 py-2.5 rounded-xl bg-[#2F1912] text-white text-xs font-semibold cursor-pointer"
+            >
+              Cerrar sesión
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <BranchSoldOutPanel
+        catalog={catalog}
+        branch={assignedBranch}
+        username={session.username}
+        storageMode={storageMode}
+        onUpdateCatalog={onUpdateCatalog}
+        onReloadFromCloud={onReloadFromCloud}
+        onPreviewBranch={onPreviewBranch}
+        onLogout={handleLogout}
+      />
     );
   }
 

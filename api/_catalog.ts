@@ -81,3 +81,4 @@ export async function writeStoredCatalog(catalog: MenuCatalog): Promise<void> {
     ? lastError
     : new Error('Error al escribir en Vercel Blob.');
 }
+

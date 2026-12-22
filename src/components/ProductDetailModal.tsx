@@ -77,7 +77,7 @@ export function ProductDetailModal({
             <img
               src={product.image}
               alt={product.name}
-              className={`w-full h-full object-cover object-center ${soldOut ? 'grayscale-[35%] opacity-80' : ''
+              className={`w-full h-full object-cover object-center ${soldOut ? 'grayscale contrast-95 opacity-65' : ''
                 }`}
             />
             {/* Soft top gradient so floating controls always remain readable */}
@@ -86,9 +86,10 @@ export function ProductDetailModal({
             <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/45 to-transparent pointer-events-none" />
 
             {soldOut && (
-              <div className="absolute inset-0 bg-[#1A0D09]/35 flex items-center justify-center p-4 pointer-events-none">
-                <span className="px-6 py-2.5 rounded-2xl bg-[#C81E1A]/95 text-white border-2 border-white/90 shadow-[0_12px_32px_rgba(0,0,0,0.5)] font-extrabold text-lg sm:text-2xl tracking-[0.15em] uppercase -rotate-6 text-center select-none">
-                  AGOTADO POR HOY
+              <div className="absolute inset-x-0 bottom-9 px-5 flex items-end justify-start pointer-events-none">
+                <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-neutral-950/78 backdrop-blur-md text-white/95 border border-white/25 text-[11px] sm:text-xs font-semibold tracking-[0.14em] uppercase shadow-md select-none">
+                  <span className="w-1.5 h-1.5 rounded-full bg-white/75" />
+                  Agotado por hoy
                 </span>
               </div>
             )}
@@ -103,7 +104,8 @@ export function ProductDetailModal({
             {(line || statusLabel || soldOut) && (
               <div className="flex flex-wrap items-center gap-2">
                 {soldOut && (
-                  <span className="px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-[#C81E1A] text-white shadow-2xs">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-neutral-900 text-neutral-100 border border-neutral-700/60 shadow-2xs">
+                    <span className="w-1.5 h-1.5 rounded-full bg-neutral-300" />
                     Agotado hoy en {branch.shortName}
                   </span>
                 )}
@@ -201,14 +203,14 @@ export function ProductDetailModal({
                     <span
                       key={b.id}
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border ${branchSoldOut
-                          ? 'bg-[#FCE9E7] text-[#A11612] border-[#C81E1A]/30'
+                          ? 'bg-neutral-200/80 text-neutral-600 border-neutral-300'
                           : b.id === branch.id
                             ? 'bg-[#E7EFE4] text-[#354B31] border-[#4C6447]/30'
                             : 'bg-white text-[#59392E] border-[#E5D8C8]'
                         }`}
                     >
                       <CheckCircle2
-                        className={`w-3.5 h-3.5 ${branchSoldOut ? 'text-[#C81E1A]' : 'text-[#4C6447]'
+                        className={`w-3.5 h-3.5 ${branchSoldOut ? 'text-neutral-500' : 'text-[#4C6447]'
                           }`}
                       />
                       {b.shortName}

@@ -187,7 +187,8 @@ export function PublicMenu({
         const products = getProductsForBranchAndLine(catalog, branch, line.id);
         const coverImage =
           line.coverImage?.trim() || products[0]?.product.image || catalog.brand.heroImage;
-        return { line, products, coverImage };
+        const allSoldOut = products.length > 0 && products.every((rp) => rp.soldOut);
+        return { line, products, coverImage, allSoldOut };
       })
       .filter((section) => section.products.length > 0);
   }, [catalog, branch, enabledLines]);
@@ -517,9 +518,17 @@ export function PublicMenu({
                       </>
                     )}
                   </div>
-                  <h1 className="font-serif text-3xl sm:text-5xl font-semibold text-[#2F1912]">
-                    {activeSection.line.name}
-                  </h1>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <h1 className="font-serif text-3xl sm:text-5xl font-semibold text-[#2F1912]">
+                      {activeSection.line.name}
+                    </h1>
+                    {activeSection.allSoldOut && (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-900/85 text-white/95 border border-white/15 text-[11px] font-semibold tracking-[0.14em] uppercase">
+                        <span className="w-1.5 h-1.5 rounded-full bg-white/75" />
+                        Agotado por hoy
+                      </span>
+                    )}
+                  </div>
                   {activeSection.line.description && (
                     <p className="text-sm text-[#7E5F53] mt-1.5 max-w-2xl">
                       {activeSection.line.description}
@@ -538,7 +547,7 @@ export function PublicMenu({
                       onClick={() => openProductModal(resolved)}
                       className={`group bg-white rounded-2xl border shadow-xs hover:shadow-lg transition-all duration-200 overflow-hidden flex flex-col cursor-pointer ${
                         soldOut
-                          ? 'border-[#C81E1A]/35'
+                          ? 'border-[#E5D8C8] opacity-85'
                           : 'border-[#E5D8C8] hover:border-[#C81E1A]/45'
                       }`}
                     >
@@ -549,20 +558,25 @@ export function PublicMenu({
                           loading="lazy"
                           className={`w-full h-full object-contain transition-transform duration-500 ${
                             soldOut
-                              ? 'grayscale-[35%] opacity-75'
+                              ? 'grayscale contrast-95 opacity-60'
                               : 'group-hover:scale-[1.03]'
                           }`}
                         />
                         {soldOut && (
-                          <div className="absolute inset-0 bg-[#1A0D09]/35 flex items-center justify-center p-4 pointer-events-none">
-                            <span className="px-5 py-2.5 rounded-2xl bg-[#C81E1A]/95 text-white border-2 border-white/90 shadow-[0_12px_30px_rgba(0,0,0,0.48)] font-extrabold text-base sm:text-lg tracking-[0.15em] uppercase -rotate-6 text-center select-none">
-                              AGOTADO POR HOY
+                          <div className="absolute inset-0 bg-black/15 flex items-end justify-start p-3 pointer-events-none">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-950/78 backdrop-blur-md text-white/95 border border-white/25 text-[10px] sm:text-[11px] font-semibold tracking-[0.14em] uppercase shadow-sm select-none">
+                              <span className="w-1.5 h-1.5 rounded-full bg-white/75" />
+                              Agotado por hoy
                             </span>
                           </div>
                         )}
                       </div>
 
-                      <div className="flex-1 p-4 sm:p-5 flex flex-col justify-between min-w-0">
+                      <div
+                        className={`flex-1 p-4 sm:p-5 flex flex-col justify-between min-w-0 ${
+                          soldOut ? 'opacity-70' : ''
+                        }`}
+                      >
                         <div>
                           {(statusLabel || product.tags.length > 0) && (
                             <div className="mb-2 flex flex-wrap items-center gap-1.5">
@@ -651,7 +665,7 @@ export function PublicMenu({
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                   {allSections
                     .filter((s) => s.line.id !== activeSection.line.id)
-                    .map(({ line, coverImage }) => (
+                    .map(({ line, coverImage, allSoldOut }) => (
                       <button
                         key={line.id}
                         type="button"
@@ -662,10 +676,22 @@ export function PublicMenu({
                           src={coverImage}
                           alt={line.name}
                           loading="lazy"
-                          className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          className={`absolute inset-0 w-full h-full object-cover transition-transform duration-500 ${
+                            allSoldOut
+                              ? 'grayscale contrast-95 opacity-60'
+                              : 'group-hover:scale-105'
+                          }`}
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/20" />
-                        <div className="relative z-10 p-3 h-full flex flex-col justify-end">
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/20" />
+                        <div className="relative z-10 p-3 h-full flex flex-col justify-between">
+                          {allSoldOut ? (
+                            <span className="inline-flex items-center gap-1 self-start px-2.5 py-0.5 rounded-full bg-neutral-950/75 backdrop-blur-md text-white/90 border border-white/25 text-[9px] font-semibold tracking-[0.12em] uppercase">
+                              <span className="w-1 h-1 rounded-full bg-white/75" />
+                              Agotado hoy
+                            </span>
+                          ) : (
+                            <span />
+                          )}
                           <p className="font-serif text-lg sm:text-xl font-bold text-white leading-tight drop-shadow-xs">
                             {line.name}
                           </p>
@@ -699,7 +725,7 @@ export function PublicMenu({
               </div>
             ) : (
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5">
-                {allSections.map(({ line, coverImage }) => (
+                {allSections.map(({ line, coverImage, allSoldOut }) => (
                   <button
                     key={line.id}
                     type="button"
@@ -710,22 +736,39 @@ export function PublicMenu({
                       src={coverImage}
                       alt={line.name}
                       loading="lazy"
-                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      className={`absolute inset-0 w-full h-full object-cover transition-transform duration-500 ${
+                        allSoldOut
+                          ? 'grayscale contrast-95 opacity-60'
+                          : 'group-hover:scale-105'
+                      }`}
                     />
 
-                    <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-black/75 via-black/30 to-transparent pointer-events-none" />
+                    <div
+                      className={`absolute inset-0 pointer-events-none ${
+                        allSoldOut
+                          ? 'bg-gradient-to-b from-black/75 via-black/25 to-black/65'
+                          : 'bg-gradient-to-b from-black/75 via-black/30 to-transparent h-1/2'
+                      }`}
+                    />
 
-                    <div className="relative z-10 p-3.5 sm:p-5 h-full flex flex-col justify-start">
+                    <div className="relative z-10 p-3.5 sm:p-5 h-full flex flex-col justify-between">
                       <div>
                         <h3 className="font-serif text-2xl sm:text-3xl font-bold text-white leading-[1.06] drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)]">
                           {line.name}
                         </h3>
-                        {line.accentNote && (
+                        {line.accentNote && !allSoldOut && (
                           <p className="mt-1.5 text-[11px] sm:text-xs font-medium text-[#F5C59B] drop-shadow-xs line-clamp-1">
                             {line.accentNote}
                           </p>
                         )}
                       </div>
+
+                      {allSoldOut && (
+                        <span className="inline-flex items-center gap-1.5 self-start px-3 py-1 rounded-full bg-neutral-950/78 backdrop-blur-md text-white/95 border border-white/25 text-[10px] sm:text-[11px] font-semibold tracking-[0.14em] uppercase shadow-sm">
+                          <span className="w-1.5 h-1.5 rounded-full bg-white/75" />
+                          Agotado por hoy
+                        </span>
+                      )}
                     </div>
                   </button>
                 ))}

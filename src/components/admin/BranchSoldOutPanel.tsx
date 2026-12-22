@@ -44,6 +44,7 @@ export function BranchSoldOutPanel({
   const [search, setSearch] = useState('');
   const [onlySoldOut, setOnlySoldOut] = useState(false);
   const [savingProductIds, setSavingProductIds] = useState<Record<string, boolean>>({});
+  const [savingLineIds, setSavingLineIds] = useState<Record<string, boolean>>({});
   const [clearingAll, setClearingAll] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
 
@@ -64,15 +65,25 @@ export function BranchSoldOutPanel({
     return enabledLines
       .map((line) => {
         const allProducts = getProductsForBranchAndLine(catalog, branch, line.id);
+        const soldOutCount = allProducts.filter((rp) => rp.soldOut).length;
+        const allSoldOut = allProducts.length > 0 && soldOutCount === allProducts.length;
+        const lineMatchesSearch = !q || line.name.toLowerCase().includes(q);
         const filtered = allProducts.filter((rp) => {
           if (onlySoldOut && !rp.soldOut) return false;
-          if (!q) return true;
+          if (!q || lineMatchesSearch) return true;
           return (
             rp.product.name.toLowerCase().includes(q) ||
             rp.product.description.toLowerCase().includes(q)
           );
         });
-        return { line, products: filtered, totalInLine: allProducts.length };
+        return {
+          line,
+          allProducts,
+          products: filtered,
+          totalInLine: allProducts.length,
+          soldOutCount,
+          allSoldOut,
+        };
       })
       .filter((s) => s.products.length > 0);
   }, [catalog, branch, enabledLines, search, onlySoldOut]);
@@ -115,7 +126,6 @@ export function BranchSoldOutPanel({
     updates: Array<{ productId: string; soldOut: boolean }>,
     successMsg: string
   ) => {
-    // Optimistically reflect in UI right away
     applyLocalSoldOutUpdates(updates);
 
     if (storageMode !== 'cloud') {
@@ -148,8 +158,13 @@ export function BranchSoldOutPanel({
     }
   };
 
-  const handleToggleProduct = async (productId: string, productName: string, currentlySoldOut: boolean) => {
-    if (savingProductIds[productId] || clearingAll) return;
+  const handleToggleProduct = async (
+    productId: string,
+    productName: string,
+    currentlySoldOut: boolean,
+    lineId: string
+  ) => {
+    if (savingProductIds[productId] || savingLineIds[lineId] || clearingAll) return;
     setSavingProductIds((prev) => ({ ...prev, [productId]: true }));
     const nextSoldOut = !currentlySoldOut;
     try {
@@ -163,6 +178,35 @@ export function BranchSoldOutPanel({
       setSavingProductIds((prev) => {
         const next = { ...prev };
         delete next[productId];
+        return next;
+      });
+    }
+  };
+
+  const handleToggleEntireLine = async (
+    lineId: string,
+    lineName: string,
+    productIdsInLine: string[],
+    currentlyAllSoldOut: boolean
+  ) => {
+    if (productIdsInLine.length === 0 || savingLineIds[lineId] || clearingAll) return;
+    const nextSoldOut = !currentlyAllSoldOut;
+    setSavingLineIds((prev) => ({ ...prev, [lineId]: true }));
+    try {
+      const updates = productIdsInLine.map((productId) => ({
+        productId,
+        soldOut: nextSoldOut,
+      }));
+      await persistSoldOutUpdates(
+        updates,
+        nextSoldOut
+          ? `Toda la línea "${lineName}" (${productIdsInLine.length} productos) marcada como AGOTADO POR HOY en vivo.`
+          : `Toda la línea "${lineName}" quedó disponible nuevamente en vivo.`
+      );
+    } finally {
+      setSavingLineIds((prev) => {
+        const next = { ...prev };
+        delete next[lineId];
         return next;
       });
     }
@@ -258,12 +302,13 @@ export function BranchSoldOutPanel({
         <div className="bg-white border border-[#E5D8C8] rounded-2xl p-4 sm:p-5 space-y-4 shadow-xs">
           <div>
             <h2 className="font-serif text-2xl font-bold text-[#2F1912]">
-              Productos de {branch.shortName}
+              Productos y líneas de {branch.shortName}
             </h2>
             <p className="text-xs sm:text-sm text-[#59392E] mt-1">
-              Toca el botón de cualquier producto para marcarlo como{' '}
-              <strong className="text-[#C81E1A]">AGOTADO POR HOY</strong> o volverlo a habilitar.
-              Cada cambio se publica <strong>en vivo al instante</strong> solo para tu sede.
+              Puedes marcar como <strong>AGOTADO POR HOY</strong> un{' '}
+              <strong>producto individual</strong> o una{' '}
+              <strong>línea completa en un solo toque</strong>. Cada cambio se refleja en vivo al
+              instante solo para tu sede.
             </p>
           </div>
 
@@ -274,8 +319,8 @@ export function BranchSoldOutPanel({
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar producto de tu sede..."
-                className="w-full pl-10 pr-8 py-2.5 rounded-xl bg-[#FAF6F0] border border-[#E5D8C8] text-sm focus:outline-none focus:border-[#C81E1A]"
+                placeholder="Buscar producto o línea de tu sede..."
+                className="w-full pl-10 pr-8 py-2.5 rounded-xl bg-[#FAF6F0] border border-[#E5D8C8] text-sm focus:outline-none focus:border-[#2F1912]"
               />
               {search && (
                 <button
@@ -294,9 +339,9 @@ export function BranchSoldOutPanel({
                 onClick={() => setOnlySoldOut((prev) => !prev)}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition cursor-pointer ${
                   onlySoldOut
-                    ? 'bg-[#C81E1A] border-[#C81E1A] text-white'
+                    ? 'bg-neutral-900 border-neutral-900 text-white'
                     : soldOutProductIds.length > 0
-                      ? 'bg-[#FCE9E7] border-[#C81E1A]/35 text-[#A11612]'
+                      ? 'bg-neutral-100 border-neutral-300 text-neutral-800'
                       : 'bg-white border-[#E5D8C8] text-[#59392E]'
                 }`}
               >
@@ -309,7 +354,7 @@ export function BranchSoldOutPanel({
                   type="button"
                   disabled={clearingAll}
                   onClick={handleClearAllSoldOut}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white border border-[#E5D8C8] hover:border-[#C81E1A] hover:text-[#C81E1A] disabled:opacity-50 text-xs font-semibold text-[#2F1912] transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white border border-[#E5D8C8] hover:border-neutral-800 hover:text-neutral-900 disabled:opacity-50 text-xs font-semibold text-[#2F1912] transition cursor-pointer"
                 >
                   {clearingAll ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -346,80 +391,135 @@ export function BranchSoldOutPanel({
           </div>
         ) : (
           <div className="space-y-6">
-            {sections.map(({ line, products }) => (
-              <section key={line.id} className="space-y-2.5">
-                <div className="flex items-center gap-2 px-1">
-                  <span className="w-7 h-7 rounded-lg bg-[#FCE9E7] text-[#C81E1A] flex items-center justify-center shrink-0">
-                    <LineIcon icon={line.icon} className="w-4 h-4" />
-                  </span>
-                  <h3 className="font-serif text-2xl font-bold text-[#2F1912]">{line.name}</h3>
-                </div>
+            {sections.map(({ line, allProducts, products, totalInLine, soldOutCount, allSoldOut }) => {
+              const lineBusy = Boolean(savingLineIds[line.id]) || clearingAll;
+              const allIdsInLine = allProducts.map((rp) => rp.product.id);
 
-                <div className="bg-white border border-[#E5D8C8] rounded-2xl divide-y divide-[#F2EAE0] overflow-hidden shadow-xs">
-                  {products.map(({ product, price, variants, soldOut }) => {
-                    const isBusy = Boolean(savingProductIds[product.id]) || clearingAll;
-                    const hasVariants = Boolean(variants && variants.length > 0);
-                    return (
-                      <div
-                        key={product.id}
-                        className={`p-3.5 sm:p-4 flex items-center justify-between gap-3 transition-colors ${
-                          soldOut ? 'bg-[#FCE9E7]/35' : 'hover:bg-[#FDFBF7]'
+              return (
+                <section key={line.id} className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2.5 px-1">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                          allSoldOut
+                            ? 'bg-neutral-200 text-neutral-600'
+                            : 'bg-[#FCE9E7] text-[#C81E1A]'
                         }`}
                       >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-[#F6F1EA] border border-[#E5D8C8] shrink-0">
-                            <img
-                              src={product.image}
-                              alt={product.name}
-                              loading="lazy"
-                              className={`w-full h-full object-cover ${
-                                soldOut ? 'grayscale opacity-70' : ''
-                              }`}
-                            />
-                            {soldOut && (
-                              <span className="absolute inset-0 bg-black/35 flex items-center justify-center text-[8px] font-extrabold text-white tracking-wider uppercase text-center px-0.5 leading-tight">
-                                AGOTADO
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="min-w-0">
-                            <p className="font-semibold text-sm sm:text-base text-[#2F1912] leading-snug truncate">
-                              {product.name}
-                            </p>
-                            <p className="text-xs text-[#7E5F53] mt-0.5">
-                              {hasVariants
-                                ? `Desde ${formatPrice(price)}`
-                                : formatPrice(price)}
-                            </p>
-                          </div>
+                        <LineIcon icon={line.icon} className="w-4 h-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="font-serif text-2xl font-bold text-[#2F1912] leading-tight">
+                            {line.name}
+                          </h3>
+                          {soldOutCount > 0 && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-neutral-200 text-neutral-700">
+                              {allSoldOut
+                                ? 'Línea agotada'
+                                : `${soldOutCount}/${totalInLine} agotados`}
+                            </span>
+                          )}
                         </div>
+                      </div>
+                    </div>
 
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => handleToggleProduct(product.id, product.name, soldOut)}
-                          className={`inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider shrink-0 transition cursor-pointer disabled:opacity-60 ${
-                            soldOut
-                              ? 'bg-[#C81E1A] hover:bg-[#A11612] text-white shadow-sm'
-                              : 'bg-[#E7EFE4] hover:bg-[#D4E4CE] text-[#2E442A] border border-[#4C6447]/30'
+                    <button
+                      type="button"
+                      disabled={lineBusy}
+                      onClick={() =>
+                        handleToggleEntireLine(line.id, line.name, allIdsInLine, allSoldOut)
+                      }
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wider transition cursor-pointer shrink-0 disabled:opacity-60 ${
+                        allSoldOut
+                          ? 'bg-[#E7EFE4] hover:bg-[#D4E4CE] text-[#2E442A] border border-[#4C6447]/35'
+                          : 'bg-neutral-900 hover:bg-neutral-800 text-white shadow-xs'
+                      }`}
+                    >
+                      {lineBusy ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : allSoldOut ? (
+                        <RotateCcw className="w-3.5 h-3.5" />
+                      ) : (
+                        <Ban className="w-3.5 h-3.5" />
+                      )}
+                      <span>{allSoldOut ? 'Habilitar toda la línea' : 'Agotar toda la línea'}</span>
+                    </button>
+                  </div>
+
+                  <div className="bg-white border border-[#E5D8C8] rounded-2xl divide-y divide-[#F2EAE0] overflow-hidden shadow-xs">
+                    {products.map(({ product, price, variants, soldOut }) => {
+                      const isBusy =
+                        Boolean(savingProductIds[product.id]) || lineBusy;
+                      const hasVariants = Boolean(variants && variants.length > 0);
+                      return (
+                        <div
+                          key={product.id}
+                          className={`p-3.5 sm:p-4 flex items-center justify-between gap-3 transition-colors ${
+                            soldOut ? 'bg-neutral-100/75' : 'hover:bg-[#FDFBF7]'
                           }`}
                         >
-                          {isBusy ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : soldOut ? (
-                            <Ban className="w-3.5 h-3.5" />
-                          ) : (
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                          )}
-                          <span>{soldOut ? 'AGOTADO POR HOY' : 'Disponible'}</span>
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            ))}
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-[#F6F1EA] border border-[#E5D8C8] shrink-0">
+                              <img
+                                src={product.image}
+                                alt={product.name}
+                                loading="lazy"
+                                className={`w-full h-full object-cover transition ${
+                                  soldOut ? 'grayscale contrast-95 opacity-60' : ''
+                                }`}
+                              />
+                              {soldOut && (
+                                <span className="absolute inset-0 bg-black/25 flex items-center justify-center text-[8px] font-bold text-white tracking-wider uppercase text-center px-0.5 leading-tight">
+                                  AGOTADO
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="min-w-0">
+                              <p
+                                className={`font-semibold text-sm sm:text-base leading-snug truncate ${
+                                  soldOut ? 'text-neutral-500' : 'text-[#2F1912]'
+                                }`}
+                              >
+                                {product.name}
+                              </p>
+                              <p className="text-xs text-[#7E5F53] mt-0.5">
+                                {hasVariants
+                                  ? `Desde ${formatPrice(price)}`
+                                  : formatPrice(price)}
+                              </p>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() =>
+                              handleToggleProduct(product.id, product.name, soldOut, line.id)
+                            }
+                            className={`inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider shrink-0 transition cursor-pointer disabled:opacity-60 ${
+                              soldOut
+                                ? 'bg-neutral-900 hover:bg-neutral-800 text-white shadow-sm'
+                                : 'bg-[#E7EFE4] hover:bg-[#D4E4CE] text-[#2E442A] border border-[#4C6447]/30'
+                            }`}
+                          >
+                            {isBusy ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : soldOut ? (
+                              <Ban className="w-3.5 h-3.5" />
+                            ) : (
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                            )}
+                            <span>{soldOut ? 'AGOTADO POR HOY' : 'Disponible'}</span>
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })}
           </div>
         )}
       </main>
